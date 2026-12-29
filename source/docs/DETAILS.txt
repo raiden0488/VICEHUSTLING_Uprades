@@ -1,0 +1,1398 @@
+DRUG DEALER MOD - EVERYTHING IN DETAIL
+======================================
+The short guide is README.txt in the folder above. This file has every rule and number,
+in the order the mod grew; where a later part changes an earlier one it says so.
+Version 1.7.1: plugin 0.59.0, script set 243, installer 13 (21 December 2026).
+What 1.7.1 changed is in "NEW IN 1.7.1" below.
+What 1.7.0 changed (reach, loyalty, risk, raids, corners, your people, drying and curing,
+arrests, tick, droughts, the border checks) is in "NEW IN 1.7.0" below.
+What 1.6.1 changed is in "NEW IN 1.6.1" below.
+What 1.6.0 changed (real prices, what an item holds, fronting, stretching, the app's look)
+is in "NEW IN 1.6.0" below: its prices and recipes replace every older number.
+What 1.5.0 changed (the gangs, posting up, who buys what) is in "NEW IN 1.5.0" below: its
+gangs replace the gang turf of 1.3.0 and 1.4.0.
+What 1.3.0 changed (gang turf, Crack, samples) is in "NEW IN 1.3.0" below: its gang turf
+replaces every older part about gang zones, taking corners from gangs, shot callers, bosses
+and the 2-minute hold. What 1.2.0 added (trap houses, Cookers) is in "NEW IN 1.2.0" below; what 1.1.1 changed is in
+CHANGELOG.txt.
+Made for game build 1.0.2.1 and VISE 0.5.0 or newer (0.9.1 for every part). What 1.1.0 added and changed is in "NEW IN 1.1.0"
+below; where the newer sections differ from the older parts after them, the newer hold.
+
+
+WHAT YOU NEED FIRST
+-------------------
+- The game (Xbox build 1.0.2.1) running through CNF (larp) or VODKA.
+- VISE 0.5.0 or newer installed in it (0.9.1 for every part). CNF brings VISE's installer along: bin\Install-VISE.cmd.
+  For VODKA, VISE's own Install-VISE.cmd put into the folder with vodka.exe. On an older VISE
+  the installer stops and installs nothing.
+That is all. The rest the installer sets up for you.
+
+
+INSTALL
+-------
+1. Close the game.
+2. Double-click Install.bat.
+   (Not found? Drag the CNF folder, or the VODKA folder with vodka.exe, onto Install.bat.)
+3. Start the game, load your save and take out your phone: the TRAP app is the round plug
+   icon on its home screen.
+
+Install.bat copies the mod's 37 files (13 scripts, 23 modules, the plugin), its five phone pictures, ten map icons and three sounds, and then puts right the things that stop
+it showing:
+- the overlay switched off: it sets  enable_overlay = true  in vise.ini (the old file is kept
+  as vise.ini.before-drug-mod);
+- VISE's limits in vise.ini set lower than the mod needs: max_scripts (how many script files
+  VISE loads, 32 unless set) and max_source_bytes (drug_dealer.luau is over 64 KB) are raised;
+- VISE not being started because another mod loader (ViceHook) took its xinput1_4.dll: it puts
+  tools\ViseLoader.dll in the mods folder (CNF's, or VODKA's beside vodka.exe), which starts VISE. The other loader is not touched.
+A version of the mod that was already installed is kept in the "backup" folder beside
+Install.bat. If VISE is missing it tells you, and offers to run CNF's Install-VISE.cmd.
+
+If the mod ever stops showing (an update of VISE resets these things), run Install.bat again.
+
+By hand instead: copy what is in this folder's  bin\scripts  (with lib) into VISE's  scripts,
+and  bin\plugins\drug-inv.asi  into VISE's  plugins (CNF: in bin; VODKA: beside vodka.exe).
+
+What gets installed:
+  bin\scripts\drug_dealer.luau     the kitchen and your stash
+  bin\scripts\drug_orders.luau     the customers' texts and your reputation
+  bin\scripts\drug_dropoff.luau    the drop-off and the sale
+  bin\scripts\drug_plug.luau       the Plug
+  bin\scripts\drug_menu.luau       the menu
+  bin\scripts\drug_ui.luau         what is shown on screen
+  bin\scripts\drug_cook.luau       cooking, the Cook and the cook gear
+  bin\scripts\drug_grow.luau       growing weed
+  bin\scripts\drug_tile.luau       the TRAP icon on the phone's home screen
+  bin\scripts\drug_phone.luau      the Plug as a phone contact
+  bin\scripts\drug_streets.luau    a gang's people on the street in its turf
+  bin\scripts\drug_plugs.luau      the plugs you find, their guards, imports through the port
+  bin\scripts\drug_trap.luau       trap houses, their doors, Cookers in home kitchens
+  bin\scripts\lib\drug_turf.luau   the gang zones and turf wars
+  bin\scripts\lib\drug_spot.luau   where customers meet you
+  bin\scripts\lib\drug_doors.luau  the game's door models (how drug_trap knows a door)
+  bin\scripts\lib\drug_pack.luau   the hand-over: package, cash and clips
+  bin\scripts\lib\drug_map.luau    the map's filter row, the story-mission check
+  bin\scripts\lib\drug_*.luau      since 1.7.0 also reach, loyalty, risk, raids, corners, crew,
+                                   slow, arrest, tick, drought, snitch, burner, poach, border,
+                                   carside, select, ring and wheel (see NEW IN 1.7.0, 1.7.1)
+  bin\scripts\drug_icon_*.png      the map markers' own icons
+  bin\scripts\drug_ring.wav        the ring when a customer texts
+  bin\scripts\drug_*.png           the TRAP icon, the Plug's contact picture, a wallpaper
+  bin\plugins\drug-inv.asi         the helper plugin (items, cash, people, props, routes, the controller)
+  bin\scripts\drug_sounds\         the tone when a customer texts, the ring when one calls
+
+
+NEW IN 1.7.1
+------------
+Script sets 241 to 243, plugin 0.59.0 as in 1.7.0 and installer 13. One new module,
+bin\scripts\lib\drug_carside.luau.
+
+Getting into your car (script set 242; drug_dropoff.luau, lib\drug_carside.luau)
+- A customer called to your car who stands on your side of it first jogs round the nearer end
+  of the car to the passenger side. From there the game's own get-in takes his own door and
+  plays its animation. Before, he could be put into the seat at once from your side.
+- With the module missing or its switch off (CONFIG.on at its top), drug_dropoff does what it
+  did before.
+
+The brick (script set 241; lib\drug_pack.luau)
+- Cocaine is handed over as a brick from 56 g (2 oz); it was from 112 g.
+
+Names on the map (script set 243; drug_ui.luau)
+- The map markers of your trap houses, the Plug and the Cook show their names again on VISE
+  0.9.1.
+
+The installer and the uninstaller (installer 13)
+- They know the new module: 55 files of the mod in all (the plugin, 13 scripts, 23 modules, 15
+  pictures, the ring and 2 sounds).
+
+
+NEW IN 1.7.0
+------------
+Script sets 232 to 240, plugin 0.59.0 and installer 12. Seventeen new modules in
+bin\scripts\lib. Prices and recipes are as in 1.6.0. Every new part has its own switch
+(CONFIG.on at the top of its module); with it off, or the module missing, the scripts do what
+they did before. The numbers are in each module's CONFIG.
+
+Reach instead of levels (script set 237; lib\drug_reach.luau)
+- The four names (Corner dealer, Ounce dealer, Weight mover, Kingpin) stay. The next one comes
+  from the people you deal with as well as from the dollars earned: the plugs you paid, the
+  debts to a plug you paid back in time, the regulars on your line who are loyal, the gang
+  people who bought from you.
+- Nobody says "level": the Plug, a regular or a block says in their own words what opens up.
+  The app shows how people talk about you instead of the dollars to the next name.
+- A name once reached is kept. A save from before starts at the name its dollars gave it.
+
+Loyalty in words (script set 237; lib\drug_loyalty.luau)
+- Loyalty is still 0 to 10 for everyone on your line; the LINE page shows a word for it.
+- A customer's text sounds like his standing: a new one is wary, a regular is brief, one
+  slipping away says so. At the hand-over he sometimes says a word, always when his standing
+  went up.
+- A text you did not answer costs nothing when you were plainly busy: a hand-over going on,
+  orders already waiting, or a mission or a load screen. Before, every unanswered text cost a
+  point.
+
+Risk follows what you do (script set 237; lib\drug_risk.luau)
+- The old odds of an undercover officer or a stick-up stay the base. Each order multiplies
+  them by who the customer is (a stranger, a new number, someone from a sample, someone a
+  loyal regular vouched for, someone you know, someone you let down, a loyal regular), how
+  many of your last meetings were at the same spot, posted up in daylight or at night, an
+  officer near you a moment ago, an ounce or more for a new number, and shots or a bust at one
+  of your deals a short while ago.
+
+Raids with signs (script set 237; lib\drug_raids.luau)
+- Your drug labs (as one) and every corner are watched. Once a game hour the watch goes up
+  with your heat, traffic at the place and you showing your face there while hot, and down
+  with low heat, nothing there to find, the workers on a break and you staying away.
+- On the way up somebody tells you in his own words, never with a number: a worker about a car
+  outside, a customer about questions asked, then the Plug. The raid comes after the last
+  sign; there is no countdown.
+
+Corners by the hour (script set 237; lib\drug_corners.luau)
+- A corner makes about the same over a whole game day, but the hour decides how busy it is
+  (dead in the morning, busy from the evening into the night), and so does the block it stands
+  on.
+- Cut product moves slower there, and every cut gram sold costs the corner custom that only
+  clean product wins back.
+- The crew has a standing with you that nobody shows: it goes up on days you show your face
+  and days they have product, down when you stay away or leave them with nothing. A crew that
+  thinks little of you comes up short at the count.
+
+Your people (script set 237; lib\drug_crew.luau)
+- Cooks, growers, corner men and bodyguards have a name and a character (how steady they are).
+- A cook or grower who works too many days without a break (the Workers list's "Give the
+  workers a break") gets tired; a restock paid late counts against you too. Too much of it and
+  he slips: a weak batch, part of it not the drug.
+
+Made is not ready (script set 237; lib\drug_slow.luau)
+- What you collect from a piece of gear, and what you cut off a plant, is laid out at that
+  drug lab (dried, cured, left to set) and gets right by itself over hours of the game's
+  clock, also while you are away and across a restart.
+- The Cook list's "What I have" shows what lies at the lab you stand at and how it looks.
+  Taking one early asks once, then hands it over with part of it counted as cut (customers
+  notice). A worker at the lab tells you when it is ready.
+
+What an arrest costs (script set 237; lib\drug_arrest.luau)
+- Arrested with drugs on you (they are taken, as before): the lawyer who got you out sends his
+  bill, paid in parts from the app's row "Lawyer's bill, pay some".
+- A case is open for some game days: your heat does not cool below a floor and the lawyer
+  takes no new retainer. It does not close while his bill is unpaid. Arrested again with a
+  case open: a bigger bill, and the case starts over.
+- If you owe no plug anything, the Plug offers once to put a little in your hand on credit
+  ("Plug's re-up, on credit"): a front like any other, with his fee, his deadline and his men.
+
+Customers on tick (script set 237; lib\drug_tick.luau)
+- Now and then a regular has no money at the hand-over and asks to pay later. Press hand over
+  once: he asks. Press again and he takes it and owes you; cancel and he walks, no hard
+  feelings. Whoever you let owe you thinks more of you.
+- Most pay all of it with the next order, some a part, a few stop answering; it goes by how
+  well you know him. LINE lists who owes you and how much. Someone gone quiet can be cut off
+  there (pick the name twice): the money is gone and he may talk. Nothing is collected by
+  force.
+
+Droughts (script set 237; lib\drug_drought.luau)
+- Now and then, for a few game days, one drug runs dry: a plug you know has none and the
+  others hold less. A regular tells you a day ahead. While it lasts customers ask for it more
+  often and pay a bit more. The Plug's price list is never touched. One drought at a time,
+  only on a drug you have held.
+
+People get locked up (script set 237; lib\drug_snitch.luau)
+- Now and then a customer on your line is arrested and off the line for some game days;
+  another customer tells you.
+- Whether he talks goes by his loyalty less what he holds against you (cut product he noticed,
+  texts left unanswered, orders that fell through) and his own nerve. If he talks, heat comes
+  some days later. When he is out his next text begins with "I'm out."; one who kept quiet is
+  more loyal than before.
+
+A new number (script set 237; lib\drug_burner.luau)
+- Heat HOT or worse: LINE's "Drop this number" gets you a new phone (paid from BuckMe).
+  Customers who hardly know you never hear the new number; the others get it by word of mouth
+  over the next game day. Heat comes down, a new number sticks less often for a while, and it
+  cannot be done again for some days.
+
+Undercut (script set 237; lib\drug_poach.luau)
+- Now and then one or two of your regulars from the same part of town stop texting. Sell to
+  another regular and he tells you: a guy on their block has it cheaper. He is a real man at a
+  real spot, out at believable hours.
+- Push him off (gun away, lock on: most pack up), rob him (gun on him, or put him down and
+  loot him), or out-sell him (those regulars text again asking his price; sell to them a few
+  times and he gives up).
+
+Border checks (script sets 236 and 240; lib\drug_border.luau, drug_dropoff.luau CONFIG.border)
+- Ten toll plazas. Drive in and the police may wave you over: the more you carry and the
+  hotter you are, the likelier (carrying, nearly always). After a check a plaza rests a few
+  minutes.
+- Stop the car (or get out): an officer walks up and searches you. Clean, you are waved
+  through; carrying, all of it is taken and you are busted as by an undercover sale. Drive on
+  out of the plaza: you keep what you carry, the game puts wanted stars on you and heat goes
+  up.
+- With VISE 0.9.1 two officers and a police car stand at the plaza while you drive within 250
+  m.
+
+Your line and the texts (script sets 234, 238; drug_orders.luau, drug_menu.luau)
+- While your line has fewer than three numbers and nobody is due, a new customer gets your
+  number from a friend.
+- A customer whose favourite you do not hold always orders another drug you hold (it used to
+  cost loyalty).
+- A customer's text is taken with A (Cross) alone, half a second after it came in and not
+  while you are putting down a piece or a pot or cooking (CONFIG.take_lone). LB + A, LB + B,
+  LB + X and the keyboard work as before.
+
+The Cook (script sets 235, 238; drug_cook.luau, plugin 0.59.0)
+- He sells to you while a batch is cooking. He and his van come from 150 m off, and the van is
+  kept clear of you.
+- Lock on and press from up to 10 m: every press is answered (his list, or why not).
+- The Cook and the plugs read the cash you carry in a new way. If one still does not see it,
+  vise.log says why.
+
+On VISE 0.9.1 (script set 233; drug_menu.luau, lib\drug_select.luau, drug_phone.luau, lib\drug_ring.luau)
+- The TRAP app's rows answer the phone's own Select. On an older VISE the rows read the
+  buttons, as before.
+- The game's "Pills" read "Percocets" (only where the game's own label reads "Pills").
+- Customers' texts come with the game's own ringtone.
+- lib\drug_wheel.luau (the item wheel) is in the download but switched off.
+
+The tutorial (script set 239; drug_ui.luau)
+- 59 steps: the new parts are in it. If you finished it in an older version it shows you only
+  the new steps.
+
+The installer and the uninstaller (installer 12)
+- They know the 22 modules (54 files of the mod in all: the plugin, 13 scripts, 22 modules, 15
+  pictures, the ring and 2 sounds). Install.bat says which parts need VISE 0.9.1 when yours is
+  older.
+- Uninstall.bat also removes vh_brick_01a and vh_crack_bag_01a (.zdr, .ztyp) from
+  mods\stream\addon if they are there, and nothing else in that folder.
+
+
+NEW IN 1.6.1
+------------
+Script sets 224 to 231, plugin 0.58.8. No new files. Fixes, a new helper plugin and one new
+row in the Workers list: nothing about prices or recipes changed.
+
+The installer and the uninstaller (script set 226; Install.bat, tools\install.ps1, Uninstall.bat)
+- Install.bat on its own (started from inside the zip, where Windows takes only that one
+  file out) looks in Downloads, on the Desktop and in Documents, one folder deep, for the
+  zip that holds this very Install.bat, unpacks it into a folder beside the zip and runs the
+  installer there. Not found: it lists the steps to do by hand.
+- tools\install.ps1 names every file of the mod that is missing from the bin folder beside
+  Install.bat (37 files: the plugin, 13 scripts, 5 modules, 15 pictures, the ring and 2
+  sounds), at most 12 by name, and says why: the zip was not unpacked whole; only
+  drug-inv.asi missing means a virus scanner took it; no file at all means Install.bat was
+  moved out of its folder.
+- In the -source download it says that this is the source code and names the zip to get
+  instead.
+- Uninstall.bat looks for the game the way Install.bat does (CNF in its usual place, VODKA
+  from the Americas launcher, and vodka.exe or larp.exe two folders deep in the usual
+  places) and takes the one that has the mod in it; with the mod in more than one it asks
+  which. Not found: it asks for the folder in its window (drag it in, or paste the path). It
+  also takes the folder, its scripts folder or vodka.exe dragged onto it. It removes the
+  same files as before, checks that the game is closed by the plugin file being free, and
+  names files it could not remove. Exit codes: 0 removed or not there, 1 stopped, 2 folder
+  not found, 3 game running, 5 files left.
+
+The sample message (script set 227; drug_orders.luau)
+- "No sample to offer: you have no loose grams of a drug you sell." is said only while
+  Dealing is on. With Dealing off, talking to a passer-by says nothing about samples.
+
+Gang men off the road (script set 228; lib\drug_turf.luau)
+- Each group's spot and a block's hangout spot are picked off the road (the game's own road
+  check, for the spot and four points round it; eighteen tries for a hangout, a spot on a
+  road only when all eighteen are). A hangout saved on a road by an older version is looked
+  at again when you come near, once a session, and moved when a spot off the road is found.
+
+The workers' break (script set 229; drug_cook.luau)
+- The Workers list at a drug lab's stove has one more row while that lab has a worker: "Give
+  the workers a break", and while they are on one "Put the workers back to work". It is for
+  all the workers of that drug lab, the cooks and the grower.
+- On a break the cooks make nothing, the grower tends no pot, no restock is paid and they
+  step away. What they made stays, and "Collect what they made" works as before; plants
+  already in the pots keep growing. The break is saved with the workers, so it holds over a
+  restart of the game.
+
+The gangs and who hurt their man (plugin 0.58.6, set 230)
+- A gang man found dead or knocked out while no fight is on only sets his crew on you when
+  it was you or one of yours. A man the traffic, the police or anyone else put down is left
+  out: the others stay as they are and he is not counted as one you put down.
+- A man hurt by no person (run over, burnt, blown up, a fall) is yours only when you are
+  within 30 m of him and sit in a vehicle or fired a moment ago. Before, standing within 30
+  m was enough.
+- A shot of yours is theirs to answer within 20 m of one of them (was 45 m). Aiming at one
+  of them counts only with a weapon in your hand: locking on with empty hands is how you
+  talk to them.
+
+Coming into a gang's block (plugin 0.58.5, set 225)
+- The plugin's note about the person it is making (the crash guard) is written through one
+  file handle kept open, not made, written and closed 12 times a man: about 1.3 ms a man in
+  the plugin, was about 3.
+- A block's men who are sent off: one more than 110 m from you is taken away at once, and
+  one who walks off is taken away as soon as he is 110 m away (looked at every 90 ticks),
+  not after about three minutes. vise.log has one line for the crew ("rivals: sent off:
+  ...") instead of forty.
+
+The bag's straps (script sets 224c to 224f and 231; drug_dealer.luau, and the plugin's strap code, 0.58.3 to 0.58.8)
+- The plugin puts nothing on and takes nothing off while you are in the air, falling, in
+  parachute free fall, swimming or knocked down, or while your look is not ready. The straps
+  go on "queued" only, never "at once".
+- A change of clothes (a hat, glasses, a mask, a shop) makes the game build your look anew
+  without the straps. The plugin looks at once when your clothes change, and when what you
+  wear apart from the straps is not what it was when they went on, they go back on after
+  three quiet steps and 700 ms. Such a return is not counted.
+- Taken off with the same clothes on: back on only after ten seconds of your look left
+  alone, six times at most for one bag (straps that stayed on for 180 steps start the count
+  anew). Taken off three times running right after going on means something else dresses
+  you: they stay off until the game is started again.
+- A look not ready 8 seconds after the straps went on: they are taken off and stay off for
+  the session. The script watches the same (PED::IS_PED_READY_TO_RENDER while a bag is on).
+- With modmee.asi loaded the plugin enters the game's dress routine at its start, through
+  modmee's dress gate; without it, as before. CONFIG.bag.dress in drug_dealer.luau picks the
+  way: 0 by itself, 1 always past the gate, 2 always through it.
+
+The bag and you being seen (script set 224; drug_dealer.luau game_bag_step, unseen_step)
+- While one of the mod's bags is on, a bag the game puts in your carry slot is hidden. Only
+  a thing is ever hidden now, never a person.
+- Should the game not show you while the mod's bag is on (not visible, or alpha under 50,
+  at two looks in a row, the screen not faded out), the mod shows you again, five times a
+  session at most, and writes what the game said about you to vise.log ("bag: you were
+  not to be seen").
+
+
+NEW IN 1.6.0
+------------
+Script sets 209 to 223, plugin 0.58.1. No new files. Where this section differs from the
+older ones below, this one holds: prices, what an item holds and the recipes above all.
+
+Real prices (script sets 213, 215, 217; drug_plug.luau STOCK, drug_orders.luau DRUGS)
+- The Plug, an ounce: Weed 150, Shrooms 130, Crystal 250, Ecstasy 800, Cocaine 1100, Crack
+  1000, Percocets 500, Acid 85, Anabolics 560; Purple Drank 1000 a pint of 8 deuces;
+  Cannabis Vape Oil 60 for 5 vapes; Molly 40 a gram. Daily stock at the first level: Weed 5,
+  Crystal, Cocaine, Crack and Anabolics 2, the others 3.
+- Customers (1 / 28 / 448 / 1000 of it): Weed 10, 200, 1900, 3800; Cocaine 80, 1300, 16500,
+  32000; Acid 10, 150, 1700, 3000; Crystal 30, 350, 3800, 7000; MDMA 60, 1000, 11500, 22000;
+  Shrooms 9, 180, 1750, 3500; Percocets 30, 650, 9000, 19000; Purple Drank (deuces) 200,
+  4100, 60500, 130000; THC Vapes (each) 30, 560, 7200, 14000; Steroids 50, 1000, 13000,
+  26000; Crack 90, 1250, 15500, 31000. Past a kilo: the kilo rate less 2% a doubling.
+  The same gram prices are in drug_plug.luau CORNER_PRICE (corner crews), drug_cook.luau
+  CONFIG.gram and lib\drug_turf.luau (rival dealers; gangs' supply orders pay the ounce rate).
+- Imports a kilo (drug_plugs.luau): Cocaine 21000, Weed 2500, Crystal 4000, MDMA 14000.
+- Not changed: the dealer levels (2,500 / 25,000 / 150,000 dollars earned), trap houses,
+  gear, hiring.
+
+What an item holds (script set 217; drug_dealer.luau DRUGS per, drug_plug.luau STOCK g,
+drug_cook.luau CONFIG.items)
+- One of the game's items holds its own game dealer price's worth at the prices above,
+  rounded up: Weed 84 g, Shrooms 97 g, Crystal 93 g, Ecstasy 35 g, Molly 2 g, Cocaine 31 g,
+  Acid 185, Percocets 45, Anabolics 34, Cannabis Vape Oil 20 vapes, Purple Drank 2 deuces.
+- A sale at a plug holds 28 (a pint 8, vape oil 5, Molly 1). What fills whole items comes
+  as items, the rest goes into the stash on you; an amount that fills no item is paid in
+  cash and goes into the stash, as Crack does. Fronted product the same.
+- The Plug's list (script set 209): the game's list takes 12 rows, so his drugs are on two
+  pages with the row "More drugs". (In 1.5.0 the list had 13 rows and the old drawn menu
+  showed instead.)
+
+Fronting (script set 210; drug_plug.luau CONFIG.front)
+- From dealer level 2 (tier). Credit by level: 0 / 3000 / 10000 / 30000 dollars of product
+  (limit); fee 20% on top; minutes = 1440 game minutes to pay; warnings with 720 and 120
+  left (warn); first move 30 game minutes late (first), then every 90 to 180 (gap).
+- Moves take turns: a corner you are not at is cleaned out, else stashes you are not at
+  (drug labs and trap houses, at gram prices), else they come for you at once; then a car of
+  4 shooters. What they take comes off the debt. Killed while the shooters are out: the
+  stash and the cash you lost come off it too.
+- One creditor at a time. Cash buying stays open. Nothing happens during a story mission or
+  in the first half minute after a load. The old drawn menu has no fronting rows.
+- A fronted buy is handed over like a paid one, without the cash.
+
+Stretching (script set 218; drug_cook.luau CONFIG.cuts, cut_floor; drug_orders.luau CONFIG.cut)
+- "Stretch your product" on the drug lab's list and a Cooker's. For every `per` on you one
+  supply goes in and `add` comes out on top: Cocaine, Crystal, MDMA 28 + 7 with a Cut ($20);
+  Crack 28 + 7 with Baking soda; Purple Drank 8 + 4 with Promethazine syrup.
+- Purity is kept for each drug on you (drug_dealer.luau) and in every house stash; robbed
+  drugs come back as pure as they were. Floor: cut_floor = 50.
+- A regular notices with (100 - purity) x 1.5 in 100 a sale (notice) and loses 2 loyalty
+  (loss). Nobody else checks.
+
+Cooking (script sets 214, 215, 217; drug_cook.luau recipes, supplies, work)
+- Batches: Crystal 28, MDMA 28, Acid 112, Percocets 28, Purple Drank 8 deuces, THC Vapes 15,
+  Crack 28 from 28 g of Cocaine, and new: Shrooms 56 (Shroom spores, at the drug lab),
+  Steroids 28 (Hormone powder, at the Lab glass). The first list holds 7 recipes (main);
+  the others are behind "More to make".
+- Supplies: Tub of Chemicals 60, Blank sheets 10, Pill powder 25, Codeine syrup 950,
+  Promethazine syrup 50, Empty carts 25, Baking soda 15, Hormone powder 140, Shroom spores
+  50, Cut 20, Crack pot 50, Weed seed 150. Pill press, Lab glass and Plant pot as before.
+- Hired workers: a cook's cut 150 a batch, a grower's 300 a plant.
+
+The TRAP app's look (script set 222; drug_menu.luau draw_phone)
+- One dark ground with three cards: how you stand and the heat, the text or the order, the
+  rows. The pages are tabs (TURF WARS reads TURF), the chosen row is lighter with a pink
+  bar, ON and OFF are switches, LIVE shows by the name while you deal. Twelve rows fit on
+  STASH. What the app says and does is unchanged; the kitchen's and the Plug's drawn menus
+  look as before.
+
+The Cooker's stash (script set 223; drug_dealer.luau ACT_COOKER)
+- A Cooker's list has the two stash rows again (they went in 1.2.0). It is the kitchens'
+  one stash (saved as kept_<drug>), the same your drug labs use: safe when you are killed or
+  arrested, taken in a raid on your labs. What is stashed is not carried, so the backpack
+  or duffel comes off.
+- drug_menu.luau gfx(): a list of the app's drawing goes to the plugin in parts of at most
+  14 lines and 3000 bytes. An event's text holds 4096 bytes on VISE 0.6.2; the STASH page
+  has a list of 4500, which was refused and then lost lines in vise.log.
+
+Smoother (script set 220, plugin 0.58.1)
+- The helper plugin noted every step of making a person in a file and waited for the disk
+  each time, 12 times a person: about 37 ms on the author's PC, a second and a half for a
+  gang block's 40 men. It no longer waits (about 3 ms a person). A crash while a person is
+  made is still noted.
+- Each script saves at most one value a tick and only values that changed; the rest waits
+  its turn and is written when the game closes the script. A block's men are asked for one
+  every third tick, and each man's spot on the ground is looked up once a visit.
+
+Fixes (script sets 218, 219, 221)
+- The Plug and the Cook are kept where they stand and calm: one who walks off, is knocked
+  down or starts a fight with you is stopped or made anew. The Plug is put on your side.
+- Robbed of cash: the mod measures what went and looting the robber gives it back.
+- Crack is handed over in a bag from an ounce up, not as loose pieces.
+
+
+NEW IN 1.5.0
+------------
+The gangs (script sets 191-195, plugin 0.54.0-0.56.1; settings: CONFIG.turf, CONFIG.gang,
+CONFIG.deals and CONFIG.leader at the top of bin\scripts\lib\drug_turf.luau). This replaces
+the gang turf of 1.3.0 and 1.4.0 below: no rings, no waves, no flat daily pay.
+- 22 blocks, squares 200 m a side (turf.places: name, x, y, z, side, gang), held by 8 gangs.
+  Squares on the big map and the minimap (drug_ui.luau CONFIG.square).
+- 40 men a block with plugin 0.55.0 or newer (turf.crew), laid out by turf.layout: rings of
+  3 or 4 facing each other, pairs walking side by side, men on post.
+- Pull, 0 to 100 a block: +2 a sale of yours there, +0.2 a corner crew sale, +2 a man put
+  down, +6 their tip dealer robbed. It fades 4 a day on a block you do not work. 100: the
+  block is yours. A block of yours the gang pushes back on falls at 40.
+- Warnings, per gang, forgotten after 2 game days: sale 1 a word; sale 2 a hold-up (stand
+  still 3 seconds: half of each drug and 30% of your cash, at most $5,000; run 14 m or
+  fight: they shoot); sale 3 they shoot. 5 of their men down in a fight starts the war.
+- War: turf.war_kills = 30 put down, turf.wave = 5 more come when none is left standing near
+  you. Heat +35.
+- Tax 15% of your sales on their blocks, taken from BuckMe at the turn of the day; corner
+  crews' share comes off the corner. While you pay, pull does not grow.
+- Supply (gang.supply; tier = 3, Weight mover): an order of 28, 56 or 112 g at 65% of the
+  street price, handed over on foot within 12 m of their men within 2 game days: 3 days of
+  leave. The boss is found by asking 2 to 4 different men; he is the first man of the
+  gang's first block.
+- Payback (anger 8 or more, no truce), one every 10 to 22 minutes: a corner robbed, a corner
+  crew shot at (no sales for 20 minutes), 25% of a trap house's stash taken while you are
+  over 150 m away, or 18 pull pushed back on a block you took.
+- A block of yours: +20% on your own sales there, +25% on your corner crews'.
+- Deals to watch (CONFIG.deals): on a gang block a buyer walks up to a man on post every 10
+  to 26 seconds; off the blocks a street deal every 80 to 200 seconds. For show only.
+Posting up (script sets 200-202; drug_orders.luau CONFIG.post, drug_dropoff.luau walk_*)
+- post: first = 4 s, gap_min / gap_max = 5 / 15 s, from_min / from_max = 20 / 32 m, max_g =
+  28, line = 40 (of 100 walk-ups are people on your line), rob = 8, corner_range = 40 m,
+  corner_gap = 0.5 (half the wait near a corner of yours), fast = 3.5 (no walk-ups while
+  you move faster), bust_wait = 60 s after a sale to an officer.
+- Undercovers among walk-ups by heat level: drug_dropoff.luau walk_undercover = 3, 7, 13, 22
+  of 100.
+- Texts while posted are only for more than max_g. Texts are further apart than before:
+  order_gap_min / order_gap_max = 50 / 120 s, shortened by a long line (line_speed).
+The undercover's arrest (script set 203; drug_dropoff.luau CONFIG arrest, arrest_seconds = 30,
+arrest_far = 70 m, arrest_tries = 3; drug_dealer.luau heat.bust_first = 1, bust_wait = 30)
+- arrest = false: the officer walks off as before.
+- In your car (script set 208; arrest_car, arrest_pulls = 3, arrest_pull_gap = 8): he is told
+  to leave his seat, then to get in at the driver's seat, which is the game's own way of
+  pulling you out; out of the car he arrests you as on foot. arrest_car = false: he walks off.
+- Your drugs back (script set 207; loot_back, loot_watch = 300, loot_seconds = 180, loot_far =
+  80): the officer is watched for 5 minutes after the sale. Dead, downed or knocked out, he
+  waits 3 minutes to be looted (no new customer comes meanwhile); the game's "fully looted"
+  mark on him gives the grams back. 80 m from him and it is over.
+Crack from the plugs (script set 206; drug_plug.luau STOCK, drug_plugs.luau PLUGS sells 12)
+- The Plug, the Dock Worker and the Cartel Man sell Crack: $1,450 an ounce at the Plug's
+  price, 2 a day at the first dealer level. The game has no Crack item, so nothing goes into
+  the game's inventory: the cash you carry is taken and 28 g go straight into your stash.
+- The Plug's messages give amounts in words: "1 oz of Weed", "1 pint of Purple Drank".
+Heat cools quicker (script set 206; drug_dealer.luau CONFIG.heat quiet_seconds = 15,
+cool_seconds = 6; they were 60 and 30)
+- From 100 to nothing in 10 minutes while dealing, 5 with dealing off.
+Who buys what (script sets 204-205; drug_orders.luau LOOKS)
+- The table of people for each drug; `by` says which kinds buy a drug. Where a drug has two
+  kinds, a customer's name decides which.
+Rival dealers (script set 197, plugin 0.58.0; lib\drug_turf.luau CONFIG.dealer give_up,
+men_odds, busy)
+Story missions and the map (script set 196; bin\scripts\lib\drug_map.luau CONFIG.mission;
+drug_ui.luau CONFIG.rows)
+- mission = false: the mod never holds back for story missions.
+- CONFIG.rows: the pause map's filter row and its groups; on = false leaves the game's own
+  marker styles.
+The package in the hand (script sets 196b-199; lib\drug_pack.luau CONFIG.ladder, fit, shape)
+- ladder: for each drug the game's own props by weight; a pound or more is always the
+  duffel. fit: the item is placed by the holder's finger bones, read as the clip plays.
+The ring (script set 197; drug_orders.luau CONFIG.ring = "drug_ring.wav"; false: silent)
+The tutorial (script sets 195, 205; drug_ui.luau): 45 steps.
+
+
+NEW IN 1.4.0
+------------
+The hand-over (script sets 183-189, plugin 0.51.0-0.53.3; bin\scripts\lib\drug_pack.luau, CONFIG
+at its top)
+- At a sale the customer walks to a point in front of you (0.84 m ahead, 0.18 m to your
+  right; he stops about 1.3 m off). Money first: he gives, you take; then the package: you
+  give, he takes and keeps it. Both of you play the game's own full-body hand-over clips
+  (a lead-in, then the pass), chained with no fade between them.
+- What changes hands: a baggie under an ounce, a wrapped bag from an ounce, a duffel for
+  weight; a roll of cash, or an envelope over envelope_over dollars. Each is a real prop of
+  the game's, made out of sight and put on the hand (the hand's own bone, pinched at the
+  fingertips for small things).
+- The thing changes hands when the two right hands are close (0.12 m), at a fixed moment in
+  the clip at the latest; if the hands never get near, it is taken away, never left in the
+  air. The mod never moves or turns you, and never puts the customer down in front of you.
+- From your car: the customer leaves with the product in hand.
+- A sample (drug_orders.luau): a small packet handed over the same way; the offer shows at
+  once (sample_greet_first = false). A buy from a plug: your cash first, then his product
+  (within buy_reach 4 m of him; he steps up if he is further than a pace away).
+- After a deal the customer, his guards and anyone waiting walk off without reacting to you.
+Bags (script set 181, plugin 0.49.0-0.50.1; drug_dealer.luau CONFIG.bag)
+- The grams on you (stash on you plus ounces carried): over backpack_over (28) a backpack,
+  over duffel_over (448, a pound) a duffel, each with its straps. None at or under an ounce,
+  and none when you are killed or arrested. The game's own bags are hidden while the mod's
+  is on.
+More plugs (script set 182; bin\scripts\drug_plugs.luau, PLUGS and CONFIG at its top)
+- Dock Worker (Cocaine, Crack, Crystal; price 80%, daily stock 200%), The Chemist (Purple Drank,
+  Percocets, Acid, Ecstasy, Molly; 85%, 150%; only from night_from 20 to night_to 5), The
+  Grower (Weed, Vape Oil, Shrooms; 75%, 300%), Cartel Man (everything; 70%, 400%; dealer
+  level 3; 2 heat a deal).
+- Word of one: rumour 20% of deliveries, rumour_gap 600 s apart at least; or tip $5,000 from
+  BuckMe. The rumour's marker is on his spot. Within meet 6 m of him you know him. The plug
+  within pick 150 m of you is the one who stands there instead of the starter.
+- Trust: trust_every $10,000 spent takes 1% off, trust_max 15%.
+- The Cartel Man's guards (GUARDS): 4 men with rifles in a ring 5-8 m round him while you
+  are within 180 m. Calm until one is hurt, then all of them fight.
+- Meeting spots within 60 m of a plug are not used for customers.
+Imports (script sets 182b-189z23; drug_plugs.luau IMPORT)
+- Open once the Cartel Man is known. Page ORDERS: Import <drug> (Cocaine $21,000, Weed
+  $8,000, Crystal $15,000, MDMA $17,500 a kilo), Import size (1, 2, 5, 10 kg), Order the
+  import (BuckMe).
+- At sea wait 180-360 s; at Port Vice City it is seized after keep 1,200 s. The mod's own
+  satnav route comes up when it lands; the row in the app turns it off and on.
+- At the port: a crew (ambush: 10% + 5% a kilo, at most 60%; 2 men and more, up to 8) and a
+  police tip at pick-up (10% + 3% a kilo, at most 40%: 3 stars, 10 heat). Both are rolled
+  when it lands and told as a heads-up.
+- The package: a box, 47 x 21 x 19 cm. "Pick up the package" (Triangle / Y) plays the
+  game's pick-up clip and it stays in your right hand. "Put the package in the boot" at the
+  back of the car you last drove, or of any standing vehicle with a boot within 9 m
+  (boot.any); "Take the package out" gives it back.
+- Delivered when you carry it on foot within deliver.near 9 m of your nearest trap house
+  (the Plug's spot if you own none) with no wanted stars. A package that sat in your hand
+  inside a car has to go through the boot first.
+- On the drive: a police tip (12% + 3% a kilo, at most 45%, 20-90 s in) and a crew ahead on
+  your road (15% + 4% a kilo, at most 55%; 3-5 men, on trips over 300 m). Rolled at pick-up
+  and told as a heads-up.
+- Lost: killed or arrested with it, or the car wrecked with it inside.
+Gang turf (script sets 189z22, 189z24; lib\drug_turf.luau, drug_streets.luau)
+- 20 men a territory (the helper plugin has 24 places for a gang's men; a later wave that
+  does not fit makes the dead of the earlier ones go), six of yours on your own. More of
+  the ordinary people in a gang's turf are swapped for the gang's (drug_streets.luau chance
+  0.8).
+- A war you start is 30 men: turf.waves 20, 5, 5. The count of men left is the game's own
+  objective line, shown again when it changes (drug_ui.luau CONFIG war_counter, war_native;
+  war_native = false draws it top middle instead).
+- The dealer tip and truces are paid from BuckMe.
+The phone (script set 189z23; drug_orders.luau CONFIG phone_call, phone_secs)
+- Taking an order with the phone away puts the game's phone to your ear for 4.5 s. Not when
+  the phone is already out or the game does not allow it (carrying the import package).
+The Crack pot (script sets 189z23, 189z24; drug_cook.luau)
+- "Put the Crack pot here" sets it on the cooker of the drug lab at once: the middle of the
+  gap the cooker makes in the worktop, hob_up 0.02 m over the worktop. Where no cooker is
+  found it is placed by hand as the other gear.
+The lists (script set 189s)
+- Every row of the game's lists has a text of its own from VISE, so a row no longer shows
+  the words of the list before.
+The tutorial (script set 189u)
+- 25 steps. Steps 19-25 are told only (each passes after 45 s): the hand-over, bags, gang
+  turf, attacks and recruiting, truces and dealer tips, other plugs, imports.
+
+
+NEW IN 1.3.0
+------------
+Gang turf (script set 177, plugin 0.48.0; settings: CONFIG.turf at the top of
+bin\scripts\lib\drug_turf.luau)
+- A fixed map of 21 territories, 95 m across (radius), in the gang neighbourhoods, each held
+  by a gang from the start (turf.places: name, x, y, z, radius, gang):
+    Kingfishers        Southside East, Phil's Block, Two Wheel Fury
+    M7 Mara            Tequesta Block, Velvet Palm Back Streets, Southside North
+    Guardia            Tropik Haze, Little Cuba South, Little Cuba West
+    La Polilla Negra   Lowballers, Buddy's Scrap, Vice Auto Row
+    San 4 San          North Vice West, Ziggy's, Midtown North
+    PTT                Vice Vinyl, Stockyard
+    Kolt & Associates  Jack of Hearts, Rideout
+    Final Chapter      Hoopla Yard, Ajax Gym Block
+  None covers a place the game keeps as a gang's own (the San4San Stash House, the Southside
+  Trap House) or a trap house you can buy.
+  On the map: a red ring for a gang's, your kind of ring for yours, a flashing one while it
+  is fought over (drug_ui.luau CONFIG.turf: three styles). The game takes no colour from a
+  script, so there is no colour per gang.
+- Walk into one and the help box says whose it is. Its men: 20 since 1.4.0 (turf.groups; 12 before), one by one on
+  their own spots from the middle out to 85% of the radius (turf.spread), each walking about
+  his spot. They are made when you come within 170 m (turf.crew_range) of the territory you
+  stand in or the nearest one.
+- A gang war: hit or shoot one of them. Three waves (turf.waves 20, 5, 5 since 1.4.0; 12, 6, 6 before): the first is the
+  men already there, the next come from 55-80 m away, some in a car. Knocked out counts as
+  down. Leave the ring for 20 s (turf.leave), or die, and the war is lost; win and the
+  territory is yours at once.
+- A territory of yours pays $1,500 a game day (turf.pay, into the cash put aside), and every
+  sale on it pays 20% more (turf.sell). Your men hang out there: up to 6 (turf.homies; 4 before 1.4.0). Lock
+  on to one and press Triangle / Y: "Recruit him, free" makes him a bodyguard (up to 5) with
+  no fee and no wage; "Swap him out" brings another.
+- Gangs come back: every 25-45 minutes (turf.attack.every) a gang with a territory within
+  1,500 m of one of yours texts that it is coming. Be there within 4 minutes (attack.warn) and
+  beat two waves (6, 8) to keep it and get $1,000; too late and it is theirs.
+- Kept: truces (gang.truce $10,000 for 2 game days), drive-bys from angry gangs, dealer tips.
+  Gone: zones made as you go, taking zones as corners (and their limit), shot callers, the
+  2-minute hold, bosses, retakes of corners. Corners you hire yourself (Weight mover: 1,
+  Kingpin: 3) stay as before.
+- Updating from 1.2.x clears the old gang zones and the corners taken from gangs (once).
+  Your drugs, cash, trap houses, labs and hired corners are kept.
+- This is the mod's own layer: the game's own buildings, map icons, missions and the people
+  the game itself puts on the street stay as they are.
+Fewer attacks (1.3.1, script set 179)
+- A gang war makes that gang angry once (gang.war_anger 5), not a point for every man killed.
+  Anger tops out at 25 (max_anger), cools 6 a game day (cool), and a gang sends drive-bys
+  from 15 (angry). Fighting one off takes 10 off (calm_down).
+- Drive-bys: never in the first 10 minutes of play (drive.first), then a 10 in 100 chance a
+  minute (drive.chance), at least 20 minutes apart (drive.gap).
+- Deals: 7 in 100 customers are robbers (rob_chance, was 12) and 4 in 100 drop-offs a gang's
+  trap (gang_chance, was 8), in drug_orders.luau.
+Crack (script set 176z)
+- 1 Baking soda + 7 g of your Cocaine makes 56 g of Crack (it was 28 g from 28 g).
+Samples (script set 178)
+- The first Triangle / Y on someone you lock on to is the game's own (greet, or call out from
+  further off). "Offer a sample" shows 1.5 s after it (drug_orders.luau CONFIG
+  sample_after_greet; sample_greet_first = false for the old way), and the next Triangle
+  offers it.
+  Since 1.4.0 sample_greet_first is false: the offer shows at once, and the sample is a
+  small packet handed over (NEW IN 1.4.0).
+
+
+NEW IN 1.2.0
+------------
+Trap houses (drug_trap.luau)
+- Six walk-in houses of one layout are for sale: Southside $10,000, Midtown $15,000, Airport
+  $20,000, Downtown South $25,000, Little Cuba $40,000, South Beach $60,000 (CONFIG.spots:
+  name, price, a point inside). Bought on the app's SPOTS page, paid from BuckMe. Saved in
+  VISE's storage as "owned2" (house number:price paid). There is no selling.
+- Map: a house for sale has a dollar-sign house marker named "<name> (for sale)"; a house of
+  yours one with its name, on the front door once the door is known.
+- In a house of yours the mod looks for the kitchen cooker with rays at hob height, and puts
+  a drug lab on it (saved as "stoves"). The drug lab's marker is named "Drugs Lab". New drug
+  labs go only in a trap house of yours ("Set up a drug lab here" says so elsewhere).
+- The front door is found by rays as you walk up to it from outside (any door model of the
+  game's, lib\drug_doors.luau), within 8 m of the house. It is locked at every load and when
+  you buy the house: the game's door system, shut and held (frozen) while locked. Hold
+  Triangle / Y (1 second) at the prompt over the middle of the door to lock or unlock.
+- SPOTS, pressing a house of yours: a satnav route to its drug lab (or its door); a second
+  press, or coming within 20 m, ends it.
+- Other people: while you are within 60 m, the mod searches the house on a grid (2.5 m apart,
+  three heights) and removes people inside who are not on your side. In a house of yours that
+  includes people the game's own scripts put there. Never removed: you, other players, anyone
+  in a car, anyone in your relationship group (your bodyguards, crew, and your hired cooks and
+  growers, from the moment they appear since plugin 0.47.6), your group, or anyone who likes
+  you (a partner). Someone the game's own scripts placed (a mission person) goes only after
+  10 seconds inside and still not on your side (CONFIG.mission_wait, 1.2.1).
+Map markers (1.2.1)
+- Every named marker of the mod (trap houses, drug labs, the Plug, the Cook) and the gang
+  zone markers get the game's short-range modifier (CONFIG.map_short in drug_ui.luau): on the
+  big map always, on the radar only up close. Drop-off markers stay objectives.
+- Names: each kind of marker (each trap house, the Plug, the Cook, drug labs) borrows a game
+  text of its own (MAP_LABELS in drug_ui.luau), for good; when the game lends none, it falls
+  back to the shared one.
+Cookers
+- Walking on foot into any building away from a trap house, the mod looks for a home cooker
+  or a whole built-in kitchen (about 115 kitchen models). One it finds becomes a "Cooker"
+  (saved as "homes"): no map marker, and its list has only "Break down one ounce", "Break
+  down all of it", "Pack one gram" and "Move this Cooker to where you stand". (Since 1.6.0
+  also "Stash in the Cooker", "Take out of the Cooker" and "Stretch your product".)
+Tutorial
+- 18 steps. Place 4 is the Cooker, then breaking down, the first deal, samples; place 9 is
+  buying a trap house, 10 its route, 11 its door; cooking and growing after. A player who had
+  finished it gets only places 4, 9, 10 and 11.
+Turf (plugin 0.47.4; replaced in 1.3.0, see NEW IN 1.3.0)
+- A rival knocked out (or downed) counts as down, and once the fight is on, a rival more than
+  100 m from you no longer holds the corner. Then backup, shot caller and the 2-minute hold
+  follow as before.
+
+
+NEW IN 1.1.0
+------------
+The phone
+- The TRAP app is a round plug icon on the phone's home screen: pick it to open the app.
+  While the icon is there nothing else opens the app (no Triangle, no O, no LB + D-pad
+  right); with the phone away, O says where the app is. Where the game or VISE will not take
+  the icon, Triangle / Y with the phone out opens the app as before.
+- The Plug is a contact in your phone. Picking him rings, and what he has to say (today's
+  prices, what is left) comes in the help box. The game shows no call screen for him.
+- One order in three comes as a call: a ring and a "<name> is calling" card. Callers have no
+  voices.
+- A customer's text or call is the game's small card, top right, with the name, the words,
+  how far they are and "L1+X take, L1+Square later, L1+O ignore" (keyboard Y / H / N). With
+  a controller, three of the game's prompts show while it waits: Accept, Later, Decline
+  (hold L1 / LB). They are not shown while one of the game's lists is open.
+- The order under way is the game's objective line. The drawn order card on the left is gone.
+
+The streets
+- In a gang's turf about three in ten of the people on the street are that gang's
+  (CONFIG.chance in drug_streets.luau). Not during the game's missions.
+
+Kitchens
+- Every stove you mark is on your map: a house with a dollar sign, named Kitchen. It goes
+  when you remove the stove. It is the mod's own marker, not your waypoint.
+- The kitchen's list has a new row, "Cook".
+
+Cooking (drug_cook.luau)
+- "Cook" opens the cook list: the recipes, "Where is the Cook?", "What I have", "Set up the
+  gear". A grey recipe says what is missing when you pick it.
+- Recipes (supplies; where; what comes out):
+    Crystal        1 Tub of Chemicals; the Lab glass; 28 g
+    MDMA           1 Tub of Chemicals; the Pill press; 28 g
+    Acid           1 Tub of Chemicals + 1 Blank sheets; the Lab glass; 56 g
+    Percocets      1 Pill powder; the Pill press; 28 g
+    Purple Drank   1 Codeine syrup + 1 Promethazine syrup; the stove; a pint (counted in deuces, $90 a deuce; a pint breaks down into 10)
+    THC Vapes      1 Empty carts + 28 g of the Weed on you; the stove; 15 vapes
+    Crack          1 Baking soda + 7 g of the Cocaine on you; the Crack pot; 56 g (1.3.0)
+- At the stove or the piece of gear the cook starts at once; picked from further away, you
+  have 60 seconds to get to it. Walk 4 m away from it for three seconds and the cook is
+  ruined and the ingredients are gone.
+- A cook takes 15 seconds (cook_seconds in drug_cook.luau) while you work at the drug lab or the
+  piece; Crystal (meth) takes 5 minutes (its recipe's seconds = 300). There is no timing game.
+- Since script set 139 the result goes into your inventory as the game's own item, through
+  the helper plugin, one at a time (a Stash Bag first if you have none): 1 Crystal, 1 Ecstasy
+  (MDMA), 1 Percocets, 1 Purple Drank (a pint, 10 deuces), 2 Acid (56 g), 3 Cannabis Vape
+  Oil (15 vapes, 5 each). Break them down at your stove like the Plug's. What the game will
+  not take after eight tries goes into the stash on you as grams; Crack always does (the game
+  has no item for it). as_item = false in drug_cook.luau gives grams as before.
+  (minigame = true in drug_cook.luau brings back an older timing game with PURE, GOOD and
+  LOW batches; it is off.)
+- Crack is the eleventh drug: customers ask for it and corners sell it. The game has no item
+  for it; the mod keeps its grams.
+
+The Cook
+- He sells from the back of his van (its back door open), in a car park near Dynamix
+  Fitness in North Mainland (-313, 1527). If that spot is taken the first time you come by,
+  he looks for a free one off the road within 30 m and keeps it. His map marker is called
+  "The Cook" and shows a car with its boot open (plugin 0.43.0 looks for a lab icon; the
+  game has none by that name); "Where is the Cook?" puts the way on your satnav (it goes when you get there).
+- Lock on to him (hold L2) and the prompt says "The Cook"; press Triangle / Y: his list.
+  Prices: Tub of Chemicals $400 (it goes into your inventory when the game takes it), Blank
+  sheets $60, Pill powder $350, Codeine syrup $40, Promethazine syrup $40, Empty carts $50, Baking soda $15;
+  the gear: Pill press $5,000, Lab glass $3,000, Crack pot $500, bought once. The last row,
+  "Growing supplies", has plant pots and seeds.
+- Paid from the cash you carry, like everything in the mod.
+
+The cook gear
+- "Set up the gear" on the cook list: pick a piece and it hovers in front of you and goes
+  with you as you walk and turn. The game's ground probe looks 0.55 to 1.75 m in front of you
+  for the top of a counter, a table or anything else 0.25 to 1.5 m over the floor; the piece
+  hovers over the first one (else over the floor a step ahead) and is put down on it. On a
+  counter it may stand 0.6 m from the stove (on the floor 0.9 m). A / X (Space, Enter) puts it down, B / O (Backspace)
+  takes it back. It must stand within 10 m of the drug lab and not on top of the drug lab or another
+  piece. Each kitchen keeps where its pieces stand. "Take up the <piece>" (a row on the same
+  list for each piece set up at this kitchen) takes it away; it stays yours. Since set 140
+  the scripts find the game's object there, take it over and delete it (the plugin's own
+  removal left it standing), and on coming to a kitchen they clear anything left from before.
+- Every piece that stands has the game's Triangle prompt, "Use <piece>". Press it: the Lab
+  glass cooks Acid, the Crack pot Crack, the Pill press asks MDMA or Percocets.
+- The gear's models are the game's own lab props. They are made when you come within 60 m
+  of the kitchen and taken away when you leave. "Look at the game's lab props" puts any of
+  eleven of them in front of you, to look at.
+
+Growing weed (drug_grow.luau)
+- From the Cook's "Growing supplies": Plant pot $500, Weed seed $300.
+- Cook list, "Set up the gear", "Put a plant pot here": it is placed like the gear (a step in
+  front of you, A / X puts it down), up to 6 pots at a drug lab, within 10 m of its stove,
+  0.8 m apart. "Take up a plant pot" gives back the pot nearest you: a grown plant in it is
+  harvested first, a growing one is lost.
+- The Triangle on a pot says what the plant wants: Plant seed (an empty pot), Water plant
+  (once in each stage), Harvest. There is no fertiliser any more (fertiliser = true in
+  drug_grow.luau brings it back).
+- Three stages, 5 minutes of play each, 15 in all (grow_minutes). The pot is the same
+  round pot in every stage (veg_pot_empty_round_01, 1.12 m across): stage 1 just its soil,
+  stage 2 a young plant growing out of it (veg_pot_cannabis_int_02, 0.42 m), stage 3 the
+  grown plant (veg_pot_cannabis_int_01, 1.27 m). Those plant models come in small pots of
+  their own, so they are sunk into the round pot (plant_sink) with their pots under its soil. Plants grow wherever you are, also far from the kitchen.
+- Within 12 m of a growing plant a small box over it counts down to its harvest
+  (minutes:seconds); a grown plant's says Ready. timer = false in drug_grow.luau hides it.
+- The harvest: 3 ounces (84 g) of Weed, and 1 ounce (28 g) more for each of the three
+  waterings: 6 ounces (168 g) when it is watered every 5 minutes. Nothing kills a plant.
+  The Weed goes into the stash on you; the pot stays, ready for the next seed.
+- A police raid on your drug lab tears every plant out; the pots stay. Growing plants count
+  for a raid like a stash does, and each one adds 2 percent to the chance that one is
+  planned while you are BURNING (raid_plant in drug_plug.luau).
+
+The test menu
+- Its first row is "Admin: give me drugs, cook items". The drug list there ends with
+  "Cooking items": 5 of every cooking and growing supply, and the Pill press, Lab glass and
+  Crack pot (admin_give in drug_cook.luau).
+
+
+HOW IT SHOWS
+------------
+- A customer's text comes up as the game's own notification card, top right: the name, then
+  what they wrote, with a short tone. Under the mod's own small card on the left (the order,
+  the price, how far, the time left) are the buttons to take it or ignore it.
+- What the mod has to tell you ("Order taken...", "Bought 3 Weed...") comes up in the game's
+  own help box, top left, one message after the other.
+- Both need VISE 0.3.2's game UI. Without it, or with  game_ui = false  in drug_ui.luau, the
+  mod draws the text and its messages itself, on the left, as it used to. No tone:
+  text_sound = false  in the same file.
+
+
+HOW IT PLAYS
+------------
+- The dealing is an app on your phone, TRAP. Take the game's phone out: "TRAP" joins the
+  game's own prompts at the bottom right, as one of them (as Reminders has Square, TRAP has
+  Triangle / Y; if you open the app with the keyboard's O instead, the prompt is drawn by the
+  mod and shows that key). Open it and the app is on the phone's own
+  display, drawn into the phone's screen itself:
+  ORDERS (how you stand, start and stop dealing, the customer's text, the order under
+  way), STASH (the grams on you, which drugs customers may ask for) and SPOTS (kitchens and
+  the Plug). Close it or put the phone away and the phone's own screen is back. (It is not
+  one of the icons on the phone's home screen. Should the game ever refuse the screen, or
+  with real_screen = false in drug_menu.luau, the app is drawn over the display instead.)
+- The kitchen and the Plug each have a menu of their own, at the place itself, not in the
+  phone. It is the game's own list menu (the one a fridge or a cupboard opens), through
+  VISE's list_menu_helpers (it comes with VISE 0.3.2, in bin\scripts\lib). Where that is
+  missing or the game will not show the list, the mod draws the menu itself, on the left.
+- In a vehicle the app is used as on foot: phone out, Triangle / Y. While it is open you can
+  still steer, accelerate and brake; the other buttons work the app. With the phone out in a
+  vehicle Triangle / Y does not get you out (put the phone away first).
+- The drug items you rob or buy are ounces. A kitchen is its stove: stand in front of a
+  stove, facing it, open the app (page SPOTS) and pick "Mark the stove you face". A floating
+  Triangle, "Drug lab" (the game's own prompt, like "Pour coffee"), then sits over
+  it: press it for the drug lab's list, where you pick what to break down into grams (and
+  pack, stash, take out). It needs VISE's
+  prompt_helpers (comes with VISE 0.3.2, in bin\scripts\lib).
+  While you do, your character plays one of the game's animations (hands at a worktop);
+  which one is CONFIG.break_anim at the top of drug_dealer.luau (nil: none).
+- Your line: only people who have your number text you. The Plug gives you three to start
+  (more if you had sales before). On foot, hold the left trigger (L2) to lock on to someone: an
+  "Offer a sample" prompt appears over them; press Triangle (or the prompt's key). About a third of the people you ask take a gram of what you
+  have most of and save your number (vagrants and junkies 70 in 100, gang members 60); the
+  rest say no. Loyal customers sometimes pass your number on.
+  Each customer has a favourite drug and a part of town, and a loyalty from 0 to 10: a sale
+  raises it, an ignored text or a dropped order lowers it, and at 0 they find another plug.
+  Loyal ones text more often, buy bigger and tip; from loyalty 5 on they never rob you or set
+  you up. Whoever robs you or sets you up is off your line. The more people on your line, the
+  more often texts come. The app's page LINE lists them, most loyal first: their drug, what
+  they bought, loyalty out of 10. The numbers are in CONFIG at the top of drug_orders.luau.
+- Switch dealing on (page ORDERS). Customers text you orders; take one and a waypoint leads
+  you to the drop-off. Hand over there for cash.
+- Several orders at once: a text can be taken now or booked for later: H, or LB + X on a pad,
+  books it 2 game hours on; the app's ORDERS page has "Book it for 9 pm", and "Another time"
+  changes it, 1 to 6 game hours on. Up to 5 orders at a time; one
+  is under way (waypoint, customer, sale), the others wait with their own dollar sign on the
+  map, and their customers stand at their spots once it is time. When nothing is under way the
+  nearest order that is due starts by itself; walk up to another due customer (within about
+  12 m, nearer than the one under way), or pick it on the ORDERS page, and it becomes the one
+  under way (the other waits on, nothing lost): sell in any order you like. A booked
+  customer waits about 3 game hours past the time, then gives up (loyalty -1). Texts keep
+  coming while an order is under way, and the more people on your line, the more of them.
+  Turning dealing off calls off the waiting ones. (The waiting customers need plugin 0.17.0;
+  with an older plugin only the map shows them.)
+- On the map the drop-off is a dollar sign and the Plug a charger with a plug (the game has
+  no plain plug icon). The satnav is asked for a path to whichever of the two was set last;
+  your own map waypoint is left alone. vise.log says "satnav:" for what came of it.
+- The order's card says how far the drop-off is and which way ("230 m south of you"), and
+  while the route to the Plug is on a line says the same for him.
+- What customers pay follows from the Plug's price (set 94): a gram twice what it cost you,
+  an ounce 1.6 times, a pound 1.4, a kilo 1.3. A gram of Weed $32, an ounce $720; a gram
+  of Cocaine $86, an ounce $1,920, a kilo $55,710. The table is at the top of
+  drug_orders.luau (DRUGS) if you want other prices.
+- The game takes cash into your wallet only up to $20,000. What a sale or a corner pays
+  beyond that is not lost: the mod puts it aside and tells you so, and it comes into your wallet
+  by itself as you spend (a second or two after there is room). The app's first page shows
+  "Cash put aside" while some waits.
+- With several kilos of a drug in the stash, a Kingpin's customers also ask for 2, 3, 5 and
+  10 kilos at once (priced along the kilo price; they come with guards, as kilo buyers do).
+- Money earned is reputation: first grams, later ounces, pounds and kilos. Big orders bring
+  guards and a car with the customer.
+- Some customers pull a gun and rob you, and some drop-offs are a rival gang's trap: they
+  hold you up the same way, several of them (the customer stands there as the bait, the gang
+  beside him; he walks off when they pull their guns). Fight back and they shoot. Stand still and they
+  take everything (the grams on you, the drugs you carry, half your cash) and then shoot
+  anyway. Kill them, or knock them out, and walk up to a body: the drugs are yours again (the cash is not). If
+  they get away, you die, or you leave the bodies behind, the drugs are gone.
+  Until then no other order starts (one picked in the app waits too).
+- Heat: a number from 0 to 100, on the game's own police. Every sale adds to it (more for more
+  weight, more again for dealing on the same corner within 15 minutes, double while the police
+  are on to you), and so does being wanted. It cools with time: not for 15 seconds after a sale
+  (quiet_seconds), then a point every 6 seconds (cool_seconds; before 1.5.0: a minute and 30),
+  not while you are wanted, twice as fast while you are off duty. COLD under 25, WARM, HOT from
+  50, BURNING from 75. From WARM up a sale can be called in (10, 25, 45 of 100 sales): a few
+  seconds later the game puts 1, 2 or 3 wanted stars on you. An arrest takes 50 off, your death
+  25. Every sample you offer adds 2, taken or not, and from WARM up someone who
+  says no may call the police (1 star). The heat is shown on every page of the app. All the numbers
+  are under heat = { ... } in CONFIG at the top of drug_dealer.luau (enabled = false: no heat).
+- Undercover police: the hotter you are, the more often a customer is an officer (never when
+  COLD; 4, 10, 20 of 100 orders when WARM, HOT, BURNING). Regulars (loyalty 3 or more on the
+  app's LINE page) are never police. Sell to an officer and the drugs are gone, you are not
+  paid, and the game puts 2 wanted stars or more on you. Nothing gives an officer away: there
+  is no warning. Numbers: undercover... in CONFIG at the top of drug_dropoff.luau
+  (undercover_tell and nervous above 0 bring the old "Something is off" warning back).
+- Customers never wait inside a building: a meeting spot the game counts as an interior is
+  not used.
+- Stop and search: while you are HOT or BURNING, on foot, with drugs on you, a police officer
+  right next to you (the nearest person within 9 metres) starts eyeing you. Get 12 metres away
+  within 7 seconds and nothing happens. Stay, and he finds the drugs: the game puts a wanted
+  star on you (two when BURNING) with him beside you, and heat goes up 10. Not again for three
+  minutes. Numbers: search_... under heat in drug_dealer.luau, search_from and police_range in
+  drug_dropoff.luau.
+- Kitchen raids: while you are BURNING and drugs are stashed in a drug lab, the police may plan
+  a raid (one chance in four every minute). The Plug hears of it and tells you: you have
+  3 minutes. Take the stash out, lay low, or let it go. When they come, everything
+  stashed is seized. If you are in the kitchen at that moment the game puts 3 wanted stars on
+  you; if you are away your heat drops by 30. No raid if your heat is under HOT by then, and
+  no other raid for 20 minutes.
+- Cooling off: "Lawyer clears heat" on the app's first page costs $15,000 from the cash you
+  carry. Your heat is gone at once, and he is on retainer: the next time you are arrested
+  you keep your drugs (then he is used up). With heat on you he can be paid again, as often
+  as you like; not while the police are after you (lose the wanted stars first).
+  Laying low is free: with dealing switched off your heat cools twice as fast. (There is no
+  paying off the police.) Numbers: cool = { ... } in CONFIG at the top of drug_plug.luau.
+- Corner crews (hired gangsters, steps 1 and 2): once you are a Weight mover (you sell
+  pounds) the app's page TURF WARS has "Hire a corner here": $15,000 from the cash you carry,
+  and a crew works the spot you stand on (outdoors, on foot). You hire your first corner
+  only; the others are taken from rival gangs (set 87, see Turf wars), three at most. Each is marked on the map, and
+  five gangsters hang about it while you are within 90 m: scattered around the spot, two of
+  them talking, each in an idle pose (arms crossed, on his phone) with a gesture now and
+  then (plugin 0.20.0). They are the game's street gang characters (Trap House, Bayview
+  Gang, Gang Intimidation, Gang Encounter, M7 Mara, FAP, San 4 San, Polilla Negra, Street
+  Bandit); the list is crew_models in drug_plug.luau, where they stand is crew_spots.
+  Since script set 92 a corner has no map marker of its own, only its turf zone.
+  Lock on to one of them (L2) and press Triangle ("Crew") for the crew's menu: "Be my
+  bodyguard", "Give them drugs" (the list below), "Collect" (the corner's cash), "Swap him
+  out".
+  Who stands on your corners is yours to choose (plugin 0.21.0). Nothing in the game's files
+  says what a character looks like, so the mod cannot pick by looks: "Swap him out" sends
+  the man you are locked on to away for good and puts somebody else in his place. The men
+  you leave alone come back as they are, every time; a character you swapped out is never
+  used again, in any place (plugin 0.21.1: each character has one look), and the one who
+  comes is somebody your other places do not have, while there is such a one. Kept in
+  bin\scripts\.data\drug_crew_looks.txt (delete it to start over).
+  A crew hits back (plugin 0.21.0): whoever hurts one of them is gone for by that corner's
+  crew and by your bodyguards, until he is dead, 90 m away, or 45 seconds have passed
+  without another hit. Your own people never go for you, whatever you do to them (plugin
+  0.21.3; they are put on your side in the game's own terms when they fight).
+  They defend you too (plugin 0.21.2): while a crew or a bodyguard is about, whoever hurts
+  you (the police as well) is gone for by every crew that is there and by your bodyguards,
+  until he is dead, 90 m from you, or 45 seconds have passed without another hit.
+  Plugin 0.23.1: the game's record of
+  who hurt you is no longer the only way. Each second the plugin also asks the game whether
+  the ped you are locked on to, the one you are in a fist fight with, or the ped nearest to
+  you within 25 m is in combat with you; one who is, is gone for. Each time you lose health
+  and nobody is found, vise.log says what the game answered ("you lost health ...").
+  Standing on a corner, the app has three rows: "Stock the corner" opens the game's list (pick
+  a drug, then how much of what you carry goes to them), "Collect corner cash" pays you what
+  they owe, "Close the corner" (asked twice) pays you out and gives back what they still
+  hold; the $15,000 is gone. Your other corners have a row each: what is left, what is waiting.
+  While the game runs each crew sells 2 grams every 15 seconds at a gram's street price and
+  keeps 30 percent. Every ounce your corners sell is one point of heat.
+  What can go wrong: while you are HOT or BURNING the police may raid a corner that holds
+  drugs or cash. The Plug tells you 3 minutes ahead: collect the cash, or cool down below HOT,
+  else what the corner holds is seized (2 wanted stars if you stand there). And a rival crew
+  may come for a corner you are not at that holds $1,000 or more: your crew tells you, and
+  if you show your face there within 4 minutes the rivals back off, else they take the cash
+  and the drugs. The corner itself stays yours either way. Numbers: corner = { ... } in
+  CONFIG at the top of drug_plug.luau (raid = false, hit = false, or corner = false for none
+  of it).
+- Bodyguards (hired gangsters, step 3; plugin 0.19.0): stand with the crew of one of your
+  corners, lock on to one of them (L2), press Triangle and pick "Be my bodyguard": $3,000 from
+  the cash you carry and he is your bodyguard; a new man takes his place on the corner. One bodyguard as a
+  Weight mover, two as a Kingpin. He is put in your own group, as the game's companions are:
+  he walks with you and gets into your car (the back seats first). In a fight of this mod (a
+  stick-up once it turns to shooting, a rival gang's trap, a customer's guards) he goes for
+  the attackers, armed the way they are armed; the crew of a corner you stand near joins in
+  too and goes back to its corner afterwards. Each bodyguard costs $1,000 at the start of
+  every new day, from the cash you carry: if you do not have it on you, they all leave. One
+  who is killed is gone. "Send bodyguards home" on the app's first page (picked twice) lets
+  them all go; the hiring fee is not paid back. They are kept over a restart of the game
+  (made beside you again when you are on foot). Numbers: guard = { ... } in CONFIG at the top
+  of drug_plug.luau (guard = false: none).
+- Admin menu, for testing: F3, or hold LB (L1) and press D-pad down. Give yourself 7 / 28 /
+  100 / 448 / 1000 g of any drug; make the next order you start a stick-up, a rival gang's
+  trap or a big customer with guards (or normal again); have a customer text you now; or move
+  your dealer level one step up or down (Corner dealer, Ounce dealer, Weight mover, Kingpin).
+  Also: heat +25, heat to 0, add a customer (someone new on your line, at once; press again for more, 30 at most), and make the next
+  customer an undercover officer.
+  Switch it off with admin = false in CONFIG at the top of drug_dealer.luau.
+- The Plug sells you drugs for cash, a few of each per in-game day. He always deals from the
+  same spot, with his Baller behind him (the charger icon on the map; page SPOTS sets a
+  waypoint to him). The spot is  home  in CONFIG at the top of drug_plug.luau; set
+  home_fixed = false there to move him with the app again. He charges the game's own dealer price of each item (set 104): an ounce of Weed
+  $450, of Cocaine $1,200 (the table STOCK in drug_plug.luau).
+- Get killed or arrested and you lose the grams on you and the drugs you carry. What you
+  stashed in a kitchen is safe, and every kitchen gives you the same stash.
+- Page STASH: switch off the drugs you do not want customers to ask for.
+
+
+KEYS
+----
+  O            with the phone out: open / close the app (it also closes a menu)
+  U            at the Plug, with nothing open: his menu
+  I / K        up / down
+  J / L        previous / next page of the app
+  U            do what the highlighted row says
+  Y / N        take / ignore a text; at the drop-off: hand over / cancel
+  H            book the text for later (2 game hours on)
+  Ctrl+O       start / stop dealing
+
+Controller (Xbox style pads and the DualSense; on a DualSense LB is L1, A is X, B is O):
+  Triangle / Y        with the phone out: open the app     B   close it
+  LB + D-pad right    the same, and closes it
+  D-pad               up / down, previous / next page
+  A                   do what the row says
+  LB + A / LB + B     with the menu closed: take / ignore a text, hand over / cancel
+  LB + X              with the menu closed: book the text for later
+  On foot: hold the left trigger to lock on to the customer, press Triangle / Y to sell.
+  In your car, with the customer in it: hold the left trigger and press Triangle / Y to
+  sell. (While the trigger is held the game's own controls are kept still, so that
+  Triangle does not have you get out.)
+  (Stop near the customer and they get in: the front passenger seat, or a back seat only in a
+  car with four doors. With the front seat taken in a two-door car, get out and walk up.)
+  The Plug: lock on to him the same way and press Triangle / Y for his own menu.
+  A kitchen: press the floating Triangle / Y over the stove (on a keyboard the game's own
+  interact key): the drug lab's list opens.
+  In the kitchen's menu and the Plug's (the game's list): D-pad up / down, A picks, B goes
+  back. On the keyboard: I / K, U picks, O goes back.
+  The car sale shows the two buttons as pictures on screen.
+  While the app is open with a controller the game's own controls are kept still, so the
+  buttons only work the app (in a vehicle: all but steering, throttle and brake).
+
+The kitchen's menu: pick what to do (break down one ounce, break down all of it, pack one
+gram, stash in the kitchen, take out of the kitchen, remove this stove), then the drug.
+For the stash, then how much: 1, 5, 10, 25, 50, 100 or all of it; pick again for more.
+Rows with nothing to do are grey. The amounts you have are in the messages.
+The Plug's menu: each drug with its price; the last row switches between buying one and
+ten at a time. A grey row is sold out for today.
+(Where the mod draws the menus itself: set the top row to "Stash in the kitchen" or "Take
+out of the kitchen", press U (A) on a drug, then choose how much: J / L by one, I / K by
+ten. U (A) does it, O (B) goes back.)
+
+
+SETTINGS
+--------
+Each script has a CONFIG block at its top (keys, prices, how long a customer waits, where
+things are drawn and how big). Open the file in Notepad, change it and save: it reloads while
+the game runs.
+
+
+YOUR PROGRESS
+-------------
+Stash, kitchens and earnings are saved by VISE in  bin\scripts\.data
+(the drug_*.json files). Installing again keeps them. This folder does not contain anyone's
+progress: a fresh install starts from nothing.
+
+
+UNINSTALL
+---------
+Close the game and double-click Uninstall.bat. It removes the mod's scripts, modules,
+pictures, sounds and plugin, and leaves your progress. To start over, also delete the drug_*.json files in bin\scripts\.data.
+
+
+IF NOTHING SHOWS IN THE GAME
+----------------------------
+First run Install.bat again (with the game closed): it checks and repairs the usual causes.
+Still nothing? Look in VISE's  vise.log  after starting the game.
+- The file is old or missing: VISE itself is not running. Install VISE again.
+- No "drug_dealer: loaded" line: VISE is older than 0.5.0, or vise.ini's max_scripts is lower
+  than the number of script files in bin\scripts.
+- "the overlay is off": enable_overlay = true is missing from vise.ini.
+- Menu and stash show but no customer, cash or item ever arrives: bin\plugins\drug-inv.asi is
+  missing, or the game is not build 1.0.2.1.
+
+
+WHAT IS IN THIS FOLDER
+----------------------
+  Install.bat, Uninstall.bat     double-click
+  README.txt                     this file
+  bin\                           the mod: 13 scripts, 23 modules, pictures, sounds, the helper plugin
+  tools\install.ps1              what Install.bat runs (plain text)
+  tools\ViseLoader.dll           starts VISE when another loader has taken its place
+  tools\ViseLoader.source.c      its source
+
+Turf wars (script set 87; replaced in 1.3.0 by the gang turf in NEW IN 1.3.0)
+  The app has a fifth page, TURF WARS (d-pad right from LINE). Everything about corners is
+  there and no longer on the first page: your corners' rows, "Hire a corner here", and a row
+  for every rival corner ("<gang> turf" and how far it is; picking it says where, and about
+  what it holds).
+  - You hire one corner only, your first ($15,000, as a Weight mover or better). Every corner
+    after that is taken: kill all four men of a rival corner and it is yours at once, wherever
+    you stand, with what was still on the bodies. Three corners at most; with three, the row
+    "Take over this corner" is there while you stand on the dead crew's corner, for after you
+    close one of yours.
+  - "Collect corner cash" on any corner of yours (the app's row, or the crew's menu) pays you
+    what all your corners owe together.
+  - More rival corners: up to ten on the map, six within 900 m of you, from eight of the
+    game's gangs with their own models: Kingfishers, Guardia, PTT, Final Chapter, San 4 San,
+    La Polilla Negra, Kolt & Associates, M7 Mara.
+  - Not done: a gang name on a rival corner ("<gang> turf"). A marker's name is a
+    text label of the game, and VISE only changes the words of labels the game already has;
+    a label of the mod's own was refused in the game.
+
+Killed for a moment (script set 89)
+  The game sometimes answers "dead" for an instant while your character is very much alive
+  (seen twice in one evening, once half a minute after loading). That used to cost you every
+  drug you had. Now you count as killed only when the game says so for two seconds on end;
+  vise.log notes the short ones ("you were dead on 1 checks: too short, nothing is lost").
+
+Guns, plugin 0.23.3
+  In the game with 0.23.2 one weapon set, the police officer's, was the one that gave a
+  pistol the men then drew, but it was tried fourth, five seconds into the fight. It is
+  tried first now.
+
+Guns of the mod's NPCs (plugin 0.23.2)
+  Robbers, rival crews, dealers' guards and your own people used to get a weapon set and were
+  then switched to your own kind of gun, which they did not have: nothing in the hand. Now one
+  weapon set is given at a time, the gun the game then says is his is the one he draws, and
+  vise.log says for each of them whether the gun is his and whether its files are loaded.
+
+Rival corners (plugin 0.22.0, script set 84)
+  As you move around, crews of other gangs (Kingfishers, Guardia, PTT, Final Chapter) turn up
+  on corners 250 to 650 metres from you: up to five at a time, each with a razor-and-line
+  icon on your map. A corner holds drugs and cash. Its four men stand there and leave you
+  alone until you, your crew or a bodyguard hurts one of them: then they draw and come for
+  you (your crew and bodyguards fight them).
+  - Walk up to a body: that man's share of the drugs and cash is yours (the drugs go where a
+    closed corner's go, the cash into your wallet as room allows).
+  - All four dead: it becomes a corner of yours, free, with whatever you left on the bodies
+    (set 87: at once; see Turf wars above).
+  - Leave after a fight that you did not finish and the four are there again when you come
+    back (set 88; before, the corner stood empty for 20 minutes, and again after every game
+    start). A corner whose crew is all dead and that you could not take (three corners
+    already) gets a fresh crew with new drugs after 20 minutes.
+  Settings: CONFIG.rival in drug_dropoff.luau (rival = false: none). The men's guns come
+  from the same routine as robbers' guns, which is not proven in the game yet.
+
+Territory (plugin 0.23.1, script set 86)
+  A corner you took from a gang is one the gang wants back. 30 to 60 minutes after you took
+  it (and again after each time you hold it) your crew warns you: the gang is coming. Be at
+  the corner within 5 minutes: four of them turn up a little way off and come at you, and
+  your crew there and your bodyguards fight them. Kill all four and the corner is held. If
+  you are not there in time, or you leave the fight, the corner is theirs again with what
+  your crew held, back on your map as a rival corner with a fresh crew. A corner you hired
+  yourself is nobody's to take back this way. The app (page TURF WARS since set 87) lists
+  your corners and every rival corner; picking a row says more. Settings: retake, retake_warn and price in
+  CONFIG.rival (retake = false: gangs never come back).
+  Until the game is restarted with plugin 0.23.1 the four stand and wait to be hit first.
+
+A tip on a dealer (plugin 0.23.0, script set 85)
+  The app's first page has "Buy a tip on a dealer": $2,000 from the cash you carry. A dealer
+  is then marked on your map (a brick icon) 300 to 800 metres off, holding 80 to 240 g of
+  drugs and $1,000 to $4,000. One tip at a time; after 30 minutes he has moved on.
+  - Rob him: put a gun on him from close by. He counts as robbed as soon as the game itself
+    calls him intimidated, or after about two seconds at gunpoint. One dealer in four draws
+    instead of giving in, and any dealer you hurt fights back.
+  - Or kill him and loot the body the game's way; standing at the body for four seconds
+    counts too.
+  Either way what he held is yours: the drugs go where a closed corner's go, the cash into
+  your wallet as room allows. Settings: CONFIG.dealer in drug_dropoff.luau (dealer = false:
+  none).
+
+The tutorial (script set 90)
+----------------------------
+A new player, one who has made no sale yet, is walked through the first deal in the game's
+help box (top left), one step at a time: 1 open the app, 2 the waypoint to the Plug, 3 buy an
+ounce from him, 4 mark a stove, 5 break the ounce down, 6 start dealing, 7 take a text, 8 hand
+it over. Since script set 138 it goes on: 9 to the Cook, 10 buy from him, 11 cook Crystal,
+12 put down a plant pot and plant a seed, 13 water and harvest (13 steps). A step ends by
+itself as soon as the mod sees it done, several at once when you are
+ahead; until then its tip comes back every minute. The words name a controller's buttons
+(as a PlayStation pad names them, when it is one) or the keyboard's keys.
+"Tutorial on / off" on the app's SPOTS page stops it, or starts it again from the top.
+drug_ui.luau keeps the step (scripts\.data\drug_ui.json, "tutorial"; 99 = done or off) and
+has the switch tutorial = true in its CONFIG: false, and nobody gets it by themselves.
+A player whose tutorial was seen with an older mod ("tut_ver" in that file below 138) gets it
+once more from the top after updating.
+
+The map (script set 91)
+-----------------------
+The Plug's marker (the charger-and-plug picture) is on the map at all times and is called
+"The Plug" (since script set 138; "Plug" before); "Waypoint to the Plug" only sets the satnav path now. Every corner has a ring of turf
+on the map, the game's own area marker: yours in one colour, the gangs' in another. Taking a
+gang's corner turns its ring into yours. drug_ui.luau's CONFIG: plug_name ("" for none) and
+turf (radius in metres, then the style, modifier and colour of yours and of theirs).
+
+Crews that react (plugin 0.24.0, script set 92)
+-----------------------------------------------
+Corners have no map marker any more: a corner is its turf zone. Both your crews and the
+gangs' stand spread out over about 20 m (crew_spots in drug_plug.luau, rival.spots in
+drug_dropoff.luau). A rival crew fights you as soon as you fire a gun within 45 m of them or
+aim at one of them from within 35 m, not only once you hurt one. Your crews and bodyguards go
+for whoever you are shooting at (free aim, or locked on with a gun). The plugin's log says
+"rivals: you fired near them: they fight" and "somebody is after you (you are shooting at
+him ...)". If one of the new calls ever faults, "noticing your shots" is switched off for that
+session and the rest goes on as before.
+
+Turf colours (script set 93)
+----------------------------
+On the map your turf is a light-blue circle with a small blue dot in the middle, a gang's
+turf a red circle. The game ignores the colour a script asks for, so the two differ by the
+kind of area marker (CONFIG.turf in drug_ui.luau: blip_style_friendly for yours,
+blip_style_radius_outline for theirs).
+
+Turf, phase 1: zones with their men (plugin 0.25.0, script set 95)
+-------------------------------------------------------------------
+A gang's corner is a zone of 8 to 12 men (rival.men), spread over about 40 m, some standing
+in idle clips, some walking about (job 1, roam metres). Those killed stay dead; a zone you
+thinned out gets a man back every 8 minutes (regrow). You can hire up to five bodyguards
+from your crews.
+
+Turf, phase 2: zones are hard to take (plugin 0.26.0, script set 96)
+--------------------------------------------------------------------
+Once a zone's men fight you, backup[1]-backup[2] more come in after backup_after seconds.
+All dead, their shot caller comes out: three times the health and full armour (from plugin
+0.28.0; before it the plugin never gave it him). Him dead, hold the zone for `hold` seconds
+within hold_range metres; the clock stops while you are outside it, and a wave of `wave` men
+comes part way through. "Send bodyguards home" sends them all in one pick.
+
+Turf, phase 3: gangs come for your corners (script set 97)
+----------------------------------------------------------
+A gang zone within `border` m of a corner of yours may attack it. Its men text a warning;
+be there within retake_warn seconds and kill them all (attackers men and a wave). Away, your
+crew fights them by numbers: crew men against theirs. Lose, and the corner is theirs.
+
+Turf, phase 4a: the map (script set 99)
+---------------------------------------
+The turf code moved out of drug_dropoff.luau into its own file, bin\scripts\lib\drug_turf.luau,
+which drug_dropoff.luau loads (so the mod still uses 6 of VISE's 8 script places). Its
+settings (CONFIG.rival, CONFIG.dealer, CONFIG.gang) are there now; it keeps its progress in
+drug_dropoff.json as before. Zones stay for good: up to `count` (24), made as you go about,
+`apart` m from each other; a new one within `hood` m of a zone mostly goes to that gang.
+There is no limit on your corners: a corner's crew stands there while you are near it (the
+plugin has three crews to lend, so three corners can be manned at once around you). The
+TURF WARS page lists every gang zone with its men, nearest first, and a coming attack on top.
+
+Turf, phase 4b: money and upgrades (plugin 0.27.0, script set 100)
+------------------------------------------------------------------
+Each game day every corner adds `protection` ($300) to its cash, plus `neighbour` ($100) for
+each other corner of yours within `near` (600) m. Upgrades, on TURF WARS while you stand on
+the corner, paid from the cash you carry (CONFIG.corner.upgrades in drug_plug.luau): men
+$5,000 (a crew of 8), guns $3,000 (accuracy 75 instead of 45; the same weapons), armour
+$4,000 (full armour for each man). Each upgrade puts the next attack on that corner half as
+far off again, and away fights count 5 men, plus 3 for men, 2 for guns and 2 for armour.
+
+Turf, phase 4c: the gangs themselves (plugin 0.28.0, script set 101)
+--------------------------------------------------------------------
+Standing: every man of a gang you kill (in its zones, at your corners, in a drive-by) makes it
+angrier; it cools by `cool` (3) a game day. At `angry` (10) it sends drive-bys: a text, then
+an SUV with `men` (4) of them 90-130 m off that comes for you, `chance` (25) percent a minute,
+`gap` (8) minutes apart, never while you are in a fight or within 300 m of a gang zone. The
+men get in (driver first) and fight from it with the game's own combat (use vehicle, drive-bys);
+with no car within 20 s they come on foot. Kill them all and the gang cools by 5; get
+`give_up` (400) m away and they give up.
+Truce: "Truce with the <gang>" on TURF WARS, `truce` ($10,000) from the cash you carry: for
+`truce_days` (2) game days that gang neither attacks your corners nor sends drive-bys, and
+its anger is wiped. Kill one of its men and the truce is over. The row counts the days down.
+Stash: what a corner holds (cash and drugs) is what an attack is after; the warning says how
+much. Hold the attack yourself and your crew pays you `defend` ($1,000) plus `share` (25)
+percent of it, at most `most` ($10,000). Lose it while away and the gang takes the corner and
+what it holds.
+Bosses: when a gang you have met holds no zone any more, its boss comes `boss_after` (60) s
+later for a corner you took from it, with its men: six times the health, full armour, a good
+shot. Kill him and the gang is finished: no new zones, attacks or drive-bys from it. If your
+crew holds without you he comes again half an hour later; if he wins, the corner is theirs.
+
+
+Background play (plugin 0.28.1)
+-------------------------------
+VISE answers "not pressed" for every key and button while another window is in front.
+The plugin now tells VISE the game is in front whenever a script asks, so the controller
+(Xbox pads and the DualSense) keeps working with the game window in the background.
+Keyboard keys still count only while the game window is in front, so typing elsewhere
+never does anything in the mod. Whether the game itself reads the pad in the background
+(for aiming and the lock-on) is up to the runner (CNF / VODKA), not the mod.
+
+Paying: which cash is yours (plugin 0.28.2, script set 102)
+-----------------------------------------------------------
+The mod pays only with cash on you, never a bank or other balance. Up to 1.0.7 that meant
+one fixed place in the game's inventory (the wallet). Some saves keep the cash the game
+counts as carried elsewhere: a player with $12,000,000 on them could not buy anything
+("only $0 carried"). Now the scripts send the amount the game itself counts as carried with
+every purchase and payment, and the plugin pays from the cash that adds up to it, the
+wallet first. With nothing that adds up, it uses the wallet as before.
+Plugin 0.28.3: the plugin looked at no more than 8 cash stacks. A player with eight stacks of
+$1,500,000 somewhere else filled them all, and their wallet was never seen. Now up to 64.
+Plugin 0.28.4: with 64 stacks of one kind the wallet was crowded out again. A full list now
+makes room for every kind of cash it has not seen yet, so the wallet is always looked at.
+
+Without VISE's overlay (script set 103)
+---------------------------------------
+On some PCs VISE's overlay does not start (vise.log: "DX12 ImGui overlay installation
+failed"), often when frame generation or another overlay is on, and not in every run. Up to
+1.0.9 the mod then showed nothing at all: no phone app, no menus, no messages. Now it carries
+on with everything that does not need the overlay: the TRAP app on the game's phone, the
+Plug's and the drug lab's lists, the game's own prompts, texts and help box. Only the mod's own
+drawings are missing: the drawn menus used when the game's list cannot be had, and the HUD.
+
+Dealers you buy a tip on (plugin 0.29.0, script set 106)
+- He belongs to the gang whose turf is nearest and wears its clothes. Two of his gang stand
+  with him, guns out. Lock on to talk to him or one of them, put a gun on any of them, or
+  hurt one, and all three open fire (men = 0 in CONFIG.dealer in lib\drug_turf.luau: none).
+  One in two (brave = 2) draws on you rather than give it up at gunpoint.
+
+Where customers meet you (script set 113)
+- A customer picks a meeting spot in an alley or a quiet, closed-in corner when there is one
+  near: up to eight spots are weighed, off the road, with buildings close on as many sides
+  as possible (walls on two opposite sides = an alley) and no road beside it. vise.log says
+  which: "meeting spot in an alley / in a back lot / walled in / in the open". Needs
+  scripts\lib\drug_spot.luau.
+
+The phone app's texts (script set 112)
+- Every text in the TRAP app is kept inside the phone's display: a row's name is cut
+  between words before it can run into its value, and so are the lines at the top and a
+  customer's message. Turf rows use short gang names ("Polilla Negra", "Kolt & Assoc."),
+  "Cash to BuckMe", "8 men on the crew", "Corner 1, 80 g", "<gang> truce" (a truce under
+  way shows its days left, greyed).
+
+Customers getting into your car (plugin 0.34.0, script set 111)
+- In a two-door car the customer is put into the seat beside you as soon as he reaches the
+  car, before the game's get-in can go through your door and pull you out. In any car, if
+  the game has him pulling somebody out, he is put into the seat instead.
+
+Robbing and looting (plugin 0.32.0, script set 109)
+- Robbing a dealer counts once the game's own robbery has run: he is intimidated, does the
+  game's hand-over, and the game marks him looted. A gun held on him is no longer enough.
+- Bodies count once you loot them the game's way (its looting animation). This holds for a
+  robber, a trap's gangsters, a dealer and the men of a rival corner.
+- Knocked-out enemies (beaten down, not dead) can be looted the same way: robbers, the gang,
+  dealers and rival corner men.
+
+Map markers (plugin 0.32.0, script set 109)
+- The game ties a map marker to the game script running when it was made, and only that
+  script may remove it. The mod's markers now leave the map when they should: a removal the
+  game refuses is done by the plugin with the game's own routine. A marker the game drops by
+  itself is made again.
+
+Sending put-aside cash to BuckMe (plugin 0.40.0, script set 117)
+- The app's row "Send put-aside cash to BuckMe" moves everything put aside into BuckMe: the
+  game's own move takes dollars from your wallet into BuckMe, then what was put aside refills
+  the wallet, again and again until all of it is there (about $20,000 every few seconds).
+- BuckMe is the balance the game's phone shows. The plugin asks the game for it, finds the
+  cash accounts that make it up and moves into the one with room. A move counts only if the
+  game's BuckMe balance grew by that much. BuckMe needs a balance above $0.
+- Since plugin 0.36.0 the money is paid in as Menyoo's "add cash" to Phone Savings does it:
+  the game's own add routine, pointed at BuckMe instead of the wallet. As much as BuckMe's
+  balance grows is then taken out of the wallet. Only if that gives nothing is the old move
+  tried.
+- Since plugin 0.37.0 a deposit the game accepts counts as paid at once, even while the game's
+  BuckMe figure has not caught up yet; the phone's bank figures are refreshed after it.
+- Since plugin 0.38.0 / set 115 everything put aside goes into BuckMe in one deposit, without
+  passing through your wallet (the wallet holds $20,000, so it used to take one round per
+  $20,000). Only if the game refuses that is it sent a wallet at a time. The plugin then
+  watches the game's BuckMe figure for up to a minute and refreshes the phone each time it
+  changes, so the new balance shows as soon as the game counts it. The game's HUD shows your
+  cash, not BuckMe, so a deposit shows in the phone's BuckMe app.
+- Plugin 0.39.0 pays into the right account: BuckMe is the game's account group 545aa73a.
+  0.36.0 to 0.38.0 paid into group 54a4fbdb by mistake, which the game does not show as BuckMe.
+- Plugin 0.40.0 lifts the game's limit on the BuckMe account (006854cf) only. 0.39.0 also
+  lifted it on the account where the game puts cash that does not fit in your wallet, so sales
+  over $20,000 went into cash whole. That limit is back after a game restart.
+- Since script set 117 the mod keeps your wallet at $20,000 itself, even when the game (or a
+  trainer such as Menyoo with a custom cash cap) would take more: a sale asks only for what
+  fits, and the rest is put aside.
+- Since script set 116 the "Cash to BuckMe" row is always there. It shows what is put aside
+  plus the cash in your wallet, and sends both: the put-aside part straight in, then your
+  wallet's cash. It is greyed out only when you have no cash at all.
+- The game limits BuckMe ($100,000 at first). As Menyoo's savings cap does, the plugin
+  raises the limit of the BuckMe account it pays into to $25,000,000, and raises it again at
+  every game start (the accounts are listed in scripts\.data\drug_bank_caps.txt).

@@ -1,0 +1,698 @@
+VICEHUSTLING changelog
+======================
+
+1.7.1
+-----
+Three changes on top of 1.7.0: customers get into your car through their own door, the
+Cocaine brick from 2 oz, and the names on the map again. Plugin 0.59.0, as in 1.7.0 (coming
+from an older version, start the game anew after updating). One new module,
+bin\scripts\lib\drug_carside.luau: install with Install.bat, or copy the whole lib folder.
+Your save is kept. Made and tried on VISE 0.9.1; runs on VISE 0.5.0 or newer.
+- Changed: into your car: in a car deal the customer walks round the car to the passenger
+  side and gets in through his own door, with the game's own get-in.
+- Changed: the brick: Cocaine from 2 oz (56 g) is handed over as a brick (it was from 4 oz).
+- Fixed: names on the map: your trap houses, the Plug and the Cook have their names on the
+  map again on VISE 0.9.1.
+
+1.7.0
+-----
+A street that feels real: reach, loyalty and risk that follow what you do, raids with
+warning signs, corners by the hour, named workers, drying and curing, arrests you come back
+from, customers on tick, droughts, border checks at the toll plazas. Plugin 0.59.0 (start
+the game anew after updating). Seventeen new modules in bin\scripts\lib: install with
+Install.bat, or copy the whole lib folder. Your save is kept. Made and tried on VISE 0.9.1;
+runs on VISE 0.5.0 or newer.
+- New: a street that feels real: the realism rework. Nobody says "level" any more: your name
+  grows with the people you deal with (the plugs you pay, the debts you pay back in time,
+  the regulars who stay loyal, the gang people who buy from you) as well as with the money,
+  and they tell you in their own words what opens up. A customer's standing reads as words,
+  and a text you could not answer because you were busy costs nothing.
+- New: risk follows what you do: undercover police and stick-ups go by who the customer is,
+  how often you meet at the same spot, day or night, and how loud your last deals were. A
+  police raid on your drug lab or a corner builds up with signs (a worker sees a car
+  outside, a customer hears questions, the Plug warns you) instead of a countdown.
+- New: corners and workers: a corner is busy in the evening and dead in the morning, and a
+  crew can come up short. Your cooks, growers, corner men and bodyguards have names and a
+  character, get tired without a break, and slip when run badly.
+- New: made is not ready: what you collect at a drug lab dries, cures or sets over game
+  hours before it is at its best. Take it early and part of it counts as cut.
+- New: arrested is a setback, not the end: with drugs on you, the lawyer who got you out
+  sends his bill (paid in parts from the app), a case stays open for some days and keeps
+  your heat up, and the Plug may put a little in your hand on credit.
+- New: customers on tick: now and then a regular has no money at the hand-over and asks to
+  pay later. Most pay with the next order, some pay a part, a few stop answering. The app's
+  LINE page shows who owes you.
+- New: droughts: now and then one drug runs dry for a few game days: a plug has none, the
+  others hold less, a regular tells you a day ahead, and customers pay a bit more for it.
+  The Plug's price list stays as it is.
+- New: people talk: a customer on your line can get locked up for some days; whether he
+  talks goes by how you treated him.
+- New: a new number: when the police are on to you, LINE's "Drop this number" gets you a new
+  phone: heat comes down, and only the customers who know you well find the new number.
+- New: someone is undercutting you: now and then a guy on a block sells cheaper and some of
+  your regulars go quiet. Push him off, rob him, or out-sell him.
+- New: border checks: the police check cars at ten toll plazas. Carrying, you are nearly
+  always waved over: stop and be searched, or run it and get wanted stars. With VISE 0.9.1
+  two officers and a police car stand at the plaza.
+- Fixed: your line stays filled: while your line has fewer than three numbers and nobody is
+  due, a new customer gets your number from a friend. A customer who wants a drug you do not
+  have orders another one you hold.
+- Fixed: the Cook: he sells to you while a batch is cooking, he and his van come from
+  further off and the van no longer lands on you, and you can lock on and talk to him from
+  10 m.
+- Changed: texts with one button: take a customer's text with A (Cross on a DualSense)
+  alone. LB + A still works.
+- New: on VISE 0.9.1: the TRAP app's rows answer the phone's own Select, "Pills" read
+  "Percocets", and texts come with a ringtone.
+- Changed: the tutorial: 59 steps, with every new part. If you finished it before, it shows
+  you only the new steps.
+- Changed: cash in your pockets: the Cook and the plugs read the cash you carry in a new way
+  (plugin 0.59.0). If one still does not see it, send vise.log: it now says why.
+
+1.6.1
+-----
+Fixes, and a break for your workers. Plugin 0.58.8 (start the game anew after updating). No
+new files. Your save is kept. Made and tried on VISE 0.6.2.
+- New: a break for your workers. The Workers list at a drug lab's stove has the row "Give
+  the workers a break": that lab's cooks make nothing, its grower tends no pot and no
+  restock is paid until you pick "Put the workers back to work". What they made stays to
+  collect, and plants already in the pots keep growing.
+- Fixed: gangs attacking you when you had done nothing. A gang no longer comes at you when
+  one of its men is hit by a car or put down by someone else, a shot of yours only counts
+  within 20 m of them, and aiming only counts with a weapon in your hand.
+- Faster: coming into a gang's block. The helper plugin makes each of the block's men in
+  less than half the time, and the men of the block you left are taken away once they are
+  110 m from you instead of wandering for minutes.
+- Fixed: "This folder is not complete" at Install.bat. Started from inside the zip, it now
+  finds the zip, unpacks it and installs from there. When files are missing it names them
+  and says why: the zip was not unpacked whole, a virus scanner took drug-inv.asi away, or
+  it is the -source download, which cannot be installed.
+- Fixed: Uninstall.bat closing without removing anything for VODKA players. It now looks for
+  VODKA and CNF itself, and when it cannot find the game you drag the folder into its
+  window. It says how many files it removed, and names any it could not.
+- Changed: the backpack and its straps. The mod only ever hides a bag of the game's, never a
+  person, and shows you again if the game stops showing you while a bag is on. The straps
+  are not put on or taken off while you are in the air, falling, swimming or knocked down,
+  and come off for the session when your look does not finish loading with them on. When a
+  change of clothes (a hat, glasses, a mask) takes them off, they are put back in a moment
+  and not after ten seconds. With modmee loaded they go on through modmee's own dress gate.
+- Fixed: "No sample to offer: you have no loose grams of a drug you sell." coming up every
+  time you talked to a passer-by. It is said only while Dealing is on.
+- Fixed: gang men standing in the middle of the road and blocking traffic. Their spots are
+  off the road now, and a hangout already saved on a road is moved.
+
+1.6.0
+-----
+Plugin 0.58.1 (start the game anew after updating). No new files. Your save is kept; prices,
+recipes and what one of the game's drug items holds are new. Made and tried on VISE 0.6.2.
+- New: real prices. The plugs' lists and what customers pay follow rough real street
+  prices and add up by the ounce: Weed $150 an ounce at the Plug and $10 a gram on the
+  street, Cocaine $1,100 and $80, Crack $1,000 and $90. The full table is in README.txt.
+- New: one of the game's drug items holds its game price's worth, not an ounce (Weed 84 g,
+  Cocaine 31 g, Crystal 93 g and so on). What you buy comes as items where it fills whole
+  ones, the rest as grams in the stash on you.
+- New: fronting. From Ounce dealer on a plug gives you product on credit: 20% on top, one
+  game day to pay. Late, his people clean out your corners and stashes and send shooters.
+- New: stretching. "Stretch your product" at a drug lab or a Cooker adds a quarter to
+  Cocaine, Crack, Crystal and MDMA and half to Purple Drank. Regulars notice and lose
+  loyalty. Nothing goes under 50% pure.
+- New: Shrooms and Steroids can be made at a drug lab (the cook list's "More to make").
+- New: a Cooker stashes. "Stash in the Cooker" and "Take out of the Cooker" are on its
+  list; it is one stash with your drug labs. What is stashed is not on you, so the
+  backpack or duffel comes off.
+- New: the TRAP app has a new look: cards, the pages as tabs, switches for on and off,
+  LIVE by the name while you deal. What it says and does is the same.
+- Changed: Crack is cooked 1 to 1, 28 g of Cocaine into 28 g (was 7 g into 56 g). A gram
+  of Crack sells above a gram of Cocaine.
+- Changed: a pint of Purple Drank is 8 deuces (was 10) and a deuce sells for $200. Codeine
+  syrup $950, Promethazine syrup $50. Acid comes 112 a batch (was 56).
+- Changed: supplies cost less: Tub of Chemicals $60, Blank sheets $10, Pill powder $25,
+  Empty carts $25, Crack pot $50, Weed seed $150.
+- Changed: imports a kilo: Weed $2,500, Crystal $4,000, MDMA $14,000. Cocaine stays $21,000.
+- Changed: a hired cook takes $150 a batch and a grower $300 a plant (were $1,000 and $2,000).
+- Changed: a gang's supply order pays the ounce rate.
+- Faster: no more stutter when people appear, above all near a gang's block. The helper
+  plugin waited for the disk 12 times for every person it made: about a second and a half
+  for a block's 40 men on the author's PC, now about a tenth of a second.
+- Faster: the scripts save one value a tick instead of up to nine at once, and a block's
+  men arrive one after another instead of five a tick.
+- Fixed: the Plug's list showing as the old drawn menu since he sold Crack. His drugs are
+  on two pages now, with a "More drugs" row.
+- Fixed: the Plug walking off, or coming at you with his fists after a deal. The Cook
+  turning on you.
+- Fixed: cash a robber took comes back when you loot him.
+- Fixed: on the app's STASH page some rows could stay undrawn on the phone.
+- Fixed: nothing was handed over when a plug fronted you product.
+- Changed: Crack is handed over in a bag, not as loose pieces.
+
+1.5.0
+-----
+Plugin 0.58.0 (start the game anew after updating). One new module (lib\drug_map.luau), ten
+map icons (drug_icon_*.png) and one new sound (drug_ring.wav). Your save is kept; the turf
+map starts anew because the blocks are new. Made and tried on VISE 0.6.2.
+- New: the gangs, like real life. 22 blocks held by 8 gangs, red squares on your map and
+  minimap. About 40 men hang out on each: rings of men talking, pairs walking, men on post.
+- New: selling on a gang's block without their leave gets you a word, then a hold-up (stand
+  still and they take half; run or fight and they shoot), then guns. A punch is a fist
+  fight until a weapon comes out.
+- New: pay or beef. Pay a gang's tax (15% of what you sell there), or as a Weight mover
+  supply them: ask their men for the boss, find him on your map, "Talk business", deliver
+  his ounces and sell there free for 3 days.
+- New: pull. Every sale on a gang's block without their leave grows your pull on it; at 100
+  the block is yours with no shot fired. The loud way still works: 5 of their men down is a
+  war, 30 down and the block is yours, with heat and payback.
+- New: payback is slow and real. An angry gang robs your corners, shoots at your crews,
+  takes from your trap house's stash while you are out and pushes back onto your blocks.
+- New: the Plug, the Dock Worker and the Cartel Man sell Crack by the ounce ($1,450 at the
+  Plug's price, cash in hand). It goes into your stash as grams.
+- Changed: heat cools five times as fast. Cooling starts 15 seconds after a sale (was a
+  minute) and takes a point every 6 seconds (was 30): 100 is gone in 10 minutes, in 5 with
+  dealing off.
+- Changed: the Plug's messages say how much: "Bought 1 oz of Weed".
+- Changed: a block of yours no longer pays $1,500 a day. It pays 20% more on your own sales
+  there and 25% more on your corner crews'.
+- New: deals to watch. Buyers walk up to the gangs' men on their blocks, and now and then
+  there is a street deal elsewhere.
+- New: posting up. Page ORDERS, "Post up": customers walk up to you for an ounce or less,
+  one every 5 to 15 seconds, twice as often near a corner of yours, and you can walk
+  around. Bigger orders still text for delivery. Some walk-ups pull a gun, and when you are
+  hot some are undercover police.
+- New: who buys what. Vagrants, junkies and tweakers want Crack and Crystal; gang members
+  Cocaine, Purple Drank and Percocets; suits Cocaine; hippies, skaters and street artists
+  Weed, Shrooms and Acid; ravers MDMA; bodybuilders Steroids.
+- New: put the undercover down (dead or knocked out) and loot him: your drugs are yours again.
+- New: an undercover you sold to in your car gets out and pulls you out of the driver's seat.
+- New: an undercover you sold to tries to arrest you instead of walking off. One star at
+  first, the full count if you get away.
+- New: rival dealers you bought a tip on have up to 2 men or none, may be serving a
+  customer, and mostly give up at gunpoint: his men put their guns away, hands up.
+- New: the package goes by the drug and the weight. Each drug hands over the game's own
+  props (baggies, packs, bottles, bricks, a cup of lean); a pound or more is a duffel. The
+  item sits in the fingers, and a customer who leaves your car has it in hand.
+- New: your phone rings when a customer texts.
+- New: story missions. While one runs every order is called off, nobody texts, and the
+  gangs' payback waits.
+- New with VISE 0.6.0 or newer: a "Vice Hustling" filter row on the pause map, and icons of
+  the mod's own for trap houses, labs, the Cook, plugs, rumours, the port, packages,
+  orders, rival dealers and gang bosses.
+- New: supplying gangs unlocks at Weight mover.
+- Changed: texts from customers come further apart (50 to 120 seconds, less with a long
+  line).
+- Changed: the app draws faster.
+- Changed: Boobie's Cooker appears as soon as you see the kitchen, straight on the hob.
+- The tutorial has 45 steps and covers all of the above. Finished it before? You get only
+  the new steps.
+- Fixed: a delivery's waypoint vanished a few seconds after the sale before it.
+- Fixed: bagging up with no Stash Bag on you did nothing; the mod hands you a bag first.
+- Fixed: the app sometimes did not open from its tile.
+
+1.4.1
+-----
+Fixes for what players reported on 1.4.0. Plugin 0.53.4 (start the game anew after updating),
+two scripts changed (drug_orders.luau, drug_plug.luau). Your save is kept.
+- Fixed: pots, cook gear and the backpack or duffel invisible (only the straps showed). The
+  plugin's crash guard switched props off for good when the game was closed, or crashed for
+  its own reasons, within a few seconds of a prop being made, and nothing on screen said so.
+  Now a thing is only switched off after three such closes in a row, and whatever an older
+  version switched off is on again after this update. Nothing to delete by hand.
+- Fixed: gang members, workers or customers standing about in their underwear. Same cause:
+  one close of the game while a ped was being dressed left the dressing out for ever. The
+  Plug, the Cook and the workers could be switched off the same way; they are back too.
+- Fixed: the game's own Greet and Taunt did nothing on people once "Offer a sample" showed.
+  People are left alone while you are only locked on to them, and kept calm from the moment
+  you really offer the sample.
+- Fixed: customers leaving your line after a save was loaded. While the screen is faded out
+  or the game is loading, for 45 seconds after, and after the game's clock jumps (a save
+  loaded, a sleep), no text comes or runs out, a text on screen is taken back, waiting
+  customers wait from now, and an order lost then costs nobody's loyalty.
+- Fixed: the Plug's "No deal" message blamed your stash bag whatever the cause. It now says
+  what it costs and what you carry. The Plug takes cash in hand: money in BuckMe does not
+  count.
+
+1.4.0
+-----
+Needs VISE 0.5.0 or newer (the installer checks). Plugin 0.53.3 (start the game anew after
+updating). One new script (drug_plugs.luau) and one new module (lib\drug_pack.luau).
+- New: the hand-over. At a sale the customer walks up to you, hands you the cash, and takes
+  the package from your hand, with the game's own clips on both of you. A baggie for grams,
+  a wrapped bag for ounces, a duffel for weight; a roll of cash, or an envelope for big
+  money. Nobody is moved by the mod and nothing hangs in the air. After a deal the customer
+  walks off calmly, product in hand, from your car too.
+- New: samples are a small packet handed over the same way, and "Offer a sample" shows at
+  once again (no greet first).
+- New: buying from a plug is a hand-over too: your cash, then his product.
+- New: bags. Over an ounce on you (28 g) you wear a backpack, over a pound (448 g) a duffel
+  bag, with straps. Gone when you are under an ounce, killed or arrested.
+- New: more plugs to find. Dock Worker (Cocaine and Crystal, 80% of the price), The Chemist
+  (pills, Acid and Purple Drank, 85%, nights only), The Grower (Weed, Vape Oil, Shrooms,
+  75%) and the Cartel Man (everything, 70%, Weight movers only, four armed guards, on a dirt
+  airstrip out west). One delivery in five brings a rumour, or buy a plug tip for $5,000
+  (page SPOTS). A rumour is a marker where he stands; walk up to him to know him. Spending
+  with a plug earns up to 15% off.
+- New: imports. Once you know the Cartel Man, order 1 to 10 kilos of Cocaine, Weed, Crystal
+  or MDMA on page ORDERS, paid from BuckMe. It lands at Port Vice City after 3 to 6 minutes
+  (a route comes up by itself). Pick the package up with Triangle / Y, put it in the boot
+  of any car, drive it to your nearest trap house and carry it in on foot with no police
+  after you. A crew can wait at the port or on your road and the police can be tipped off:
+  you get a heads-up when it lands and when you pick it up. Killed or arrested with it, or
+  the car wrecked: gone.
+- New: your character puts the phone to his ear when he takes an order.
+- New: a gang war counts down on the game's objective line: "Kill the San 4 San to take
+  Ziggy's: 30 left (wave 1 of 3)".
+- Changed: gang turf is fuller. 20 of the gang's men in a territory (was 12), six of yours
+  on your own (was 4), and more of the people on a gang's streets are the gang's. A war is
+  30 men in all: the 20 who are there, then 5, then 5.
+- Changed: the dealer tip ($2,000) and truces ($10,000) are paid from BuckMe, like
+  everything else you buy in the app.
+- Changed: the Crack pot goes straight onto the stove of the drug lab when you pick "Put
+  the Crack pot here".
+- Changed: on the keyboard you take a text or call with its own key, without L1.
+- Changed: the tutorial has seven new steps for all of the above. If you finished it
+  before, only the new steps play.
+- Changed: the order under way is no longer put on the game's objective line (it popped up
+  every time the distance changed).
+- Fixed: the game's lists (the Plug, the drug lab, the test menu) showed a row twice or
+  words from the list before.
+- Fixed: "Buy a tip on a dealer" gave the money back with "Nobody is dealing around here".
+- Fixed: nobody ordered while you stood at the port.
+- Fixed: a friend's install could not buy trap houses with the money in BuckMe.
+- Fixed: after a crash the mod could switch customers off for good ("Nobody will be
+  standing there"). It no longer does.
+- Fixed: a bag that stayed on your back after you died.
+- Fixed: "Package drop" markers left on the map after an import.
+- Fixed: customers and their guards turned on you when you drew a gun after a deal.
+
+1.3.1
+-----
+Needs VISE 0.5.0 or newer. Plugin 0.48.0, the same as 1.3.0.
+- Changed: far fewer attacks. A gang war now makes that gang angry once, not once for every
+  man you kill, and anger cools twice as fast. No drive-by in your first 10 minutes of play,
+  then about one every half hour at most while a gang stays angry (was about every 12
+  minutes). Fighting one off calms the gang more.
+- Changed: fewer robberies at deals: 7 in 100 customers are robbers (was 12) and 4 in 100
+  drop-offs are a gang's trap (was 8).
+
+1.3.0
+-----
+Needs VISE 0.5.0 or newer (the installer checks). Plugin 0.48.0 (start the game anew after
+updating).
+- New: gang turf, San Andreas style. 21 territories in the hoods, each held by one of the 8
+  gangs from the start, red rings on your map. 12 of the gang's men are spread over each.
+  Hit one and a gang war starts: beat 3 waves (12, 6, 6; some come by car) without leaving
+  the ring, and the territory is yours at once.
+- New: your turf pays $1,500 a game day per territory, and drugs sell for 20% more on it.
+- New: your own gang. Your men hang out on your turf: lock on and press Triangle / Y to
+  recruit one as a bodyguard, free and with no wage.
+- New: gangs hit back. A gang texts that it is coming for one of your territories: get there
+  within 4 minutes and beat its 2 waves ($1,000), or lose it.
+- Gone: gang zones that appeared as you went, taking zones as corners (and the three-corner
+  limit that kept you from getting them), the shot caller, the 2-minute hold, the bosses.
+  Truces, drive-bys and dealer tips stay. Corners you hire yourself stay.
+- No territory sits on the game's San4San Stash House or Southside Trap House (taking a
+  territory does not change the game's own places), or on a trap house you can buy.
+- Updating clears the old gang zones and the corners taken from gangs, once. Drugs, cash,
+  trap houses, drug labs and hired corners are kept.
+- Changed: Crack. 1 Baking soda + 7 g of Cocaine now makes 56 g (was 28 g from 28 g).
+- Fixed: "Offer a sample" took the place of the game's own greet. Now the first Triangle / Y
+  on someone greets them (or calls out), and "Offer a sample" shows a moment later.
+
+1.2.1
+-----
+Needs VISE 0.5.0 or newer (the installer checks). Plugin 0.47.6 (start the game anew after
+updating).
+- Fixed: your hired cook or grower vanished in a trap house: the sweep that keeps other people
+  out took him before he was counted as yours. Workers are yours from the moment they appear,
+  and the sweep waits 10 seconds before it takes away anyone the game itself placed.
+- Changed: the mod's map markers (trap houses, drug labs, the Plug, the Cook, gang zones) act
+  like the game's own map markers, not objectives: on the big map always, on the radar only
+  when you are close.
+- Fixed (in part): every trap house showed the same name on the map. A marker's name is a game
+  text the mod borrows, and they all borrowed one; each marker now asks for its own. The game
+  lends only a few, so some may still share a name.
+- The download now has the source code inside (folder "source"): the helper plugin and the
+  loader in C, with how to build them.
+
+1.2.0
+-----
+Needs VISE 0.5.0 or newer (the installer checks). Plugin 0.47.5 (start the game anew after
+updating).
+- New: trap houses. Six houses to buy in the app (page SPOTS, paid from BuckMe), from
+  $10,000 in Southside to $60,000 in South Beach, each a house with a dollar sign on your map.
+  A house of yours comes with a drug lab on its kitchen cooker, found when you first walk in.
+- New: your trap house's front door is locked from the start. Hold Triangle / Y at the door's
+  prompt to unlock or lock it; the prompt counts up while you hold.
+- New: press a trap house of yours on page SPOTS for a satnav route to its drug lab; press it
+  again to stop. Its map marker sits on its front door.
+- New: nobody else in your trap house. People the game puts inside are cleared away while
+  you are near; your cooks, growers, crew and partner stay.
+- Changed: new drug labs go only in a trap house of yours. Drug labs you set up before stay.
+- New: Cookers. Every home kitchen (the story's homes, like Boobie's apartment) becomes a
+  Cooker when you walk in: break down ounces and pack grams there. No cooking, no stash and
+  no map marker. "Move this Cooker to where you stand" moves its prompt.
+- Changed: the tutorial has the Cooker early (step 4), then your first trap house, its route
+  and its door. If you had finished it, you get only the new steps.
+- Fixed: map markers of the mod's own were made again and again (duplicates on the map).
+- Fixed: rows in the game's lists (drug lab, Plug, Cook) could skip or count a press twice.
+- Changed: a gang's warning comes only as a text, no longer in the help box as well.
+- Changed: a customer you call to your car jogs round to the passenger door and gets in
+  there, in a two-door or a four-door, never in the seat behind you.
+- Fixed: taking a corner stalled when one of its men was knocked out or ran off. Men knocked
+  out now count as down, and one more than 100 m from you no longer holds the corner.
+- Installer 8: installs the trap house files (drug_trap.luau and lib\drug_doors.luau);
+  Uninstall.bat removes them.
+
+1.1.1
+-----
+Needs VISE 0.5.0 or newer (the installer checks). Plugin 0.47.1 (start the game anew after
+updating).
+- Changed: a finished cook no longer goes into your inventory by itself. It waits at the
+  gear (or the drug lab stove) it cooked on: its prompt says "Collect" and the drug, and
+  pressing it gives it to you. Away when it finishes, you are told where to pick it up. A
+  finished cook stays there after a restart. Crack too.
+- New: collect from a worker by locking on to him (hold L2 / LT) and pressing Triangle / Y
+  on "Collect". With nothing waiting he says why: when his next batch is due, that BuckMe is
+  short for his restock, or that his gear is not set up. The Workers list still collects.
+- Changed: Crystal (meth) is cooked at the Lab glass, like Acid, not at the drug lab. The
+  tutorial has you buy the Lab glass and set it up before the first Crystal cook.
+- Fixed: a cook on the drug lab's stove showed its timer and Collect prompt high above the
+  hob; it now sits on the hob, under the Drug lab prompt.
+- Changed: Purple Drank (lean) is counted and sold in deuces, not grams: customers order
+  "5 deuces of Purple Drank", the stash and the app show deuces, and a deuce sells for $90
+  (it was $11 a gram); bigger orders, corners and turf pay to match. A bottle is a pint: one
+  pint, from the Plug or a cook, breaks down into 10 deuces.
+- Changed: Purple Drank is made from 1 Codeine syrup and 1 Promethazine syrup (each $40 at
+  the Cook), not Cough syrup and Soda.
+- Fixed: "Buy a tip on a dealer" (page SPOTS) was hidden below Weight mover, with the
+  corners. It shows at any level again; corners still unlock at Weight mover.
+- Changed: a customer you call over to your car walks round to the passenger door and gets
+  in there, with the game's own getting-in. He no longer appears in the seat of a two-door
+  car, and he does not go through your door and pull you out.
+- Fixed: the tutorial could reach its growing step with no Plant pot to put down, and seemed
+  stuck there. That step now says to buy a Plant pot and a Weed seed from the Cook first.
+- Changed: a tutorial step you are not doing no longer pops up every minute. It shows when you
+  reach it, then reminds you at most twice, 5 minutes apart, and moves on by itself once done.
+- Installer 7: finds VODKA in the Americas launcher's folder by itself, and moves VISE's
+  plugins\vise-mnk.asi out of the way there (to plugins-off\).
+- Fixed: people you locked on to for a sample sometimes turned aggressive (the game takes
+  being locked on to as a threat). They now ignore it while you offer and for 10 seconds
+  after, longer while you stay locked on.
+
+1.1.0
+-----
+Needs VISE 0.5.0 or newer (the installer checks). Plugin 0.46.0.
+- Changed: everything bought in the TRAP app is paid from BuckMe, not your wallet: the
+  lawyer, corners and their upgrades, cooks and grow rooms. Buying from the Plug or the
+  Cook in person, and paying workers at the stove, stay cash.
+- New: finer placing. Gear and plant pots stay in front of you while you walk them where
+  they go (the game's other controls are held, walking and looking stay on). The D-pad or
+  arrow keys push the piece further, nearer or to the side, LT / RT or Q / E turn it (it
+  keeps that way while you walk), A / Space puts it down, B / O cancels.
+- Changed: stoves and kitchens are called drug labs: "Set up a drug lab here" in SPOTS,
+  the "Drug lab" marker on the map, "Stash in the drug lab" and so on. Your marked ones stay.
+- Changed: "Cook" is the first row of a drug lab's list, and "Set up the gear" the first
+  row of the Cook list.
+- Changed: every drug cooks for 5 minutes, and you can leave while it does; it is yours the
+  next time you are at that drug lab, and a cook still going carries on after a restart.
+  Crack takes 30 seconds, and you stay at the Crack pot (walking away ruins it).
+- New: a timer beside the gear (or the drug lab) while a cook runs, "Ready" when it is done.
+  The weed timer now sits beside the plant instead of above it.
+- Fixed: presses in the game's lists (a drug lab's, the Plug's, the Cook's) skipped rows
+  or counted twice. With plugin 0.46.0 the game's own controls are held while a list is
+  open, so only the mod moves the highlight, at once; a button must be let go for a moment
+  before it counts again, and a DualSense over Bluetooth no longer reads as let go when it
+  goes quiet for half a second.
+- Changed: the Lab glass is the game's single-stand acid glassware
+  (prop_am_lsd_apparatus_04a).
+- Fixed: plant pots and plants sometimes vanished. When a plant grew a stage, clearing away
+  its old model could delete the plants or pots next to it; they now stay. A pot the game
+  removes comes back within 10 seconds (was a minute).
+- Changed: a drug lab's prompt says "Drug lab" (was "Break down drugs").
+- Changed: the tutorial has four steps for growing weed: put a pot down, plant the seed,
+  water it, harvest it (15 steps in all).
+- Changed: the timers are in the game's own prompts, so they stay on the plant or the gear:
+  a pot says "Growing  4:32" (or "Water plant  4:32"), a cook "Acid  4:32", then "Acid  ready".
+  The floating boxes are gone.
+- Changed: plant pots are small black grow bags (0.44 m across) instead of the big round
+  pot. Pots you already have change too.
+- Fixed: the app's "Hire ... cook" rows did not show.
+- New: workers, from dealer level Weight mover, hired in the TRAP app (SPOTS) while you are
+  at a drug lab. A cook ($10,000) works one piece of gear set up there: a batch every 10
+  minutes of play, also while you are away; he stops at 6 batches. Each time he restocks
+  for a batch, his supplies and his $1,000 wage come out of your BuckMe; if BuckMe is
+  short he stops until it has the money. Collect at the drug lab (Workers), free: you get
+  the game's own items. Workers stand at the gear and the pots, working.
+- New: grow rooms ($100,000 a kitchen). A grow room holds 12 plant pots instead of 6.
+  A grower plants, waters and harvests 5 of them (the first 5 you put down), buying the
+  seeds; the grow room comes with one, and up to 2 more are hired in the TRAP app (SPOTS,
+  "Hire another grower", $10,000 each), each with 5 more pots. Each plant they plant
+  costs its seed ($300) and their $2,000 wage, paid from your BuckMe (once a minute for
+  all of them); if BuckMe is short they stop tending until it has the money.
+- New: reaching a dealer level says what it unlocks and what the next level needs.
+- Changed: corners, hired or taken in TURF WARS, unlock at Weight mover.
+- Changed: a shorter tutorial (it plays once more), and shorter messages everywhere.
+- Changed: a weed harvest comes as the game's own Weed, one for each ounce, instead of
+  grams in the stash.
+- New: cooking. "Cook" on a kitchen's list makes Crystal, MDMA, Percocets, Acid, Purple
+  Drank, THC Vapes and Crack from supplies. A cook takes 15 seconds at the stove or the
+  piece of gear (Crystal, meth: 5 minutes); walk away and it is ruined. What you cook comes
+  as the game's own ounce of that drug, ready to break down at your stove (Crack as grams).
+- New: "Take up the <piece>" and "Take up a plant pot" (any pot) on the gear list. What
+  you take up is gone from the world, and so is anything left standing from earlier visits.
+- New: the Cook, who sells cooking supplies and gear from the back of his van, outside near
+  in a car park near Dynamix Fitness in North Mainland. His map marker is called "The Cook",
+  and "Where is the Cook?" gives a satnav route.
+- Fixed: the last rows of a long list (the drugs, the cook list, admin) could lose their words or
+  show the wrong ones when a customer's offer came or went.
+- New: the map markers are called "The Plug" and "The Cook", and when you lock on to
+  them (hold L2) the prompt shows their name.
+- New: cook gear (Pill press, Lab glass, Crack pot), bought once and set up at a kitchen.
+  While you place it, it hovers over the counter, table or floor in front of you and goes
+  down on it; each piece then has a Triangle to cook what is made there.
+- New: Crack, an eleventh drug, cooked from your Cocaine.
+- New: growing weed. Plant pots at your kitchens, seeds from the Cook. A plant grows in
+  three stages over 15 minutes of play and gives 3 ounces, up to 6 ounces when it is
+  watered every 5 minutes. A small timer over each plant counts down to its harvest. A
+  kitchen raid tears the plants out.
+- New: the tutorial goes on after the first deal: the Cook, a meth cook, a weed plant. It
+  plays once more for everyone who updates.
+- New: every kitchen you mark is on your map, at its stove.
+- New: the TRAP app is a round icon on the phone's home screen. While it is there, Triangle
+  no longer opens the app.
+- New: the Plug is a contact in your phone. Picking him rings, and his words come in the
+  help box.
+- New: some customers call instead of texting (a ring and a "calling" card).
+- New: in a gang's turf, some of the people on the street are that gang's.
+- Changed: a customer's text is the game's own small card, top right, with three of the
+  game's prompts: Accept, Later, Decline (hold L1 / LB). The order you are on is the game's
+  objective line. The drawn order card on the left is gone.
+- Changed: the test menu's first row also gives cooking items (all supplies and the gear).
+- Fixed: in a car the hand-over prompt showed the keyboard key instead of L2 + Triangle.
+- Fixed: the order prompts could show while one of the game's lists was open.
+
+1.0.30
+------
+- Fixed: a sale could still put more than $20,000 in your wallet when the game's own limit
+  was lifted. The mod now keeps the wallet at $20,000 itself and puts the rest aside.
+
+1.0.29
+------
+- Fixed: after 1.0.27 your cash had no limit, so a sale over $20,000 went into cash whole.
+  Only BuckMe's own limit is lifted now; the cash limit is back after a game restart.
+
+1.0.28
+------
+- Changed: the "Cash to BuckMe" row is always in the app, not only while cash is put aside.
+  It sends what is put aside and the cash in your wallet.
+
+1.0.27
+------
+- Fixed: "Cash to BuckMe" paid into another of the game's accounts, so your BuckMe balance
+  did not change. It now pays into BuckMe itself.
+
+1.0.26
+------
+- Changed: "Cash to BuckMe" pays everything put aside into BuckMe in one go, instead of
+  filling your wallet with $20,000, sending it, and doing it again.
+- Fixed: the phone's BuckMe balance now updates as soon as the game counts the deposit, not
+  only after a reload, and the game's HUD shows the money as it goes in.
+
+1.0.25
+------
+- Fixed: sending to BuckMe said "BuckMe did not take it" although the money showed up after
+  a reload. A deposit the game accepts now counts as paid straight away, the cash leaves
+  your wallet then, the phone's bank figures are refreshed, and the old move is no longer
+  tried on top of it.
+
+1.0.24
+------
+- Fixed: playing on keyboard, the TRAP prompt at the bottom right was the mod's own drawing
+  in a pixel font, and could show another text. It is now the game's own prompt there too,
+  with the game's key (which opens the app, as O still does), and keeps the name TRAP.
+
+1.0.23
+------
+- Changed: put-aside cash is now paid into BuckMe the way Menyoo's "add cash" to Phone
+  Savings does it (the game's own add, pointed at BuckMe), then taken out of your wallet.
+  The old move is only tried if that gives nothing.
+
+1.0.22
+------
+- New: customers choose alleys and quiet, closed-in spots to meet you, off the road, when
+  there is one nearby (new file scripts\lib\drug_spot.luau).
+
+1.0.21
+------
+- Fixed: some texts in the phone app ran past the screen or into the dollar amount beside
+  them (turf rows with long gang names, the BuckMe row, truces, crew upgrades). They were
+  shortened, and any text that is still too long is now cut between words to fit.
+
+1.0.20
+------
+- Fixed: BuckMe stopped taking money at the game's $100,000 limit. As Menyoo's savings cap
+  does, the limit of the BuckMe account the money goes to is raised to $25,000,000, and
+  raised again at every game start.
+
+1.0.19
+------
+- Fixed: in a two-door car customers dragged you out of your seat when getting in. They are
+  now put into the seat beside you once they reach the car.
+
+1.0.18
+------
+- Fixed: sending put-aside cash to BuckMe moved it into the wrong account, or not at all.
+  The plugin now asks the game for your BuckMe balance (what the phone shows), finds the
+  account behind it and moves the money there, checking that BuckMe grew.
+
+1.0.17
+------
+- Fixed: map markers stayed on the map for good, or vanished and came back. The game only
+  lets the script that made a marker remove it; the plugin now removes the ones the game
+  refused, and markers the game drops are made again.
+- Changed: robbing a dealer waits for the game's own hand-over animation; a gun held on him
+  is no longer enough.
+- Changed: bodies count once you loot them the game's way (its looting animation), not when
+  you walk up to them.
+- New: knocked-out enemies can be looted too (robbers, gangsters, dealers, rival corner men).
+
+1.0.16
+------
+- Fixed: sending put-aside cash to BuckMe did nothing. It now uses the game's own move
+  from your wallet into your bank account (as Menyoo's bank balance does): the wallet is
+  moved over and refilled from what was put aside, a wallet at a time, until it is all in
+  the bank.
+
+1.0.15
+------
+- Added: cash put aside (what did not fit in your $20,000 wallet) can be sent to BuckMe.
+  The app's first page has the row "Send put-aside cash to BuckMe". It needs a BuckMe
+  balance above $0. If the game puts the money anywhere else, the mod takes it back and
+  it stays put aside. The mod still only pays with the cash in your wallet.
+
+1.0.14
+------
+- Changed: a dealer you buy a tip on is now one of the gang whose turf is nearest, in its
+  clothes, with two of his gang beside him, armed. Lock on to talk to any of them, put a
+  gun on him or his men, or hurt one, and they all open fire. Half of these dealers draw
+  on you rather than give it up. Rob him at gunpoint or kill him and loot the body as before.
+
+1.0.13
+------
+- Fixed: a dealer you bought a tip on moved on a second after the tip, so he was never
+  there. He now stays his 30 minutes.
+- Fixed: "Nobody is dealing around here" came up often near gang turf. The search for
+  the dealer's spot now tries more places and only keeps 120 m from other corners.
+
+1.0.12
+------
+- Changed: the Plug charges what the game's own dealers do: an ounce of Weed $450, of
+  Cocaine $1,200 (was $90 and $240). Customers pay more to match, by the same rule as
+  before: a gram of Weed $32, an ounce $720; a gram of Cocaine $86, an ounce $1,920.
+
+1.0.11
+------
+- Fixed: the Plug still refused players with a great many cash stacks (64 or more of one
+  kind crowded the wallet out). The wallet is now always looked at, however many stacks
+  there are.
+
+1.0.10
+------
+- Fixed: when VISE's overlay fails to start ("DX12 ImGui overlay installation failed" in
+  vise.log), the mod showed nothing: no phone app, no Plug menu, no messages. It now keeps
+  going: the TRAP app on the phone, the game's lists, prompts, texts and help box all work
+  without the overlay. Only the mod's own drawn extras are missing.
+
+1.0.9
+-----
+- Fixed: 1.0.8's Plug payment fix missed players with many cash stacks: the mod looked at no
+  more than 8, and a player with eight large stacks elsewhere never had their wallet seen. It
+  now looks at up to 64.
+
+1.0.8
+-----
+- Fixed: buying from the Plug (and paying the lawyer, corners, upgrades and bodyguards) was
+  refused with "you need $..." for players whose cash the game keeps outside the usual
+  wallet place, however much they carried. The mod now pays from the cash the game itself
+  counts as on you. Still cash only: never a bank or other balance.
+
+1.0.7
+-----
+- Added: the controller keeps working when the game window is not in front (you clicked
+  another window). Keyboard keys still only count while the game window is in front.
+- Added: VODKA support. Install.bat finds a VODKA folder with VISE in it (on your desktop,
+  in Downloads, Documents, AppData\Local or a Games folder) as well as CNF, puts the mod
+  beside vodka.exe and, if needed, the small VISE starter in VODKA's mods folder. Not found?
+  Drag the VODKA folder (the one with vodka.exe) onto Install.bat. Uninstall.bat works the
+  same way.
+- Added: turf wars, rebuilt. Up to 24 gang zones appear across the map and stay for good,
+  8 to 12 men each, held by eight gangs. Take a zone by beating its men, their backup and
+  their shot caller, then holding it for 2 minutes. No limit on how many corners you run.
+- Added: gangs fight back. They come for the corners you took and border gangs attack
+  yours, with a text warning. Be there, or your crew fights alone.
+- Added: every corner pays protection money each game day, more when your corners are
+  close together. Collect it in the app.
+- Added: corner upgrades, bought while you stand on the corner: more men (up to 8),
+  better guns and armour.
+- Added: gang anger. Kill a gang's men and it sends drive-bys after you. A truce ($10,000)
+  buys 2 game days of peace. Hold an attack on your corner and the crew pays you from its
+  stash.
+- Added: take every zone a gang holds and its boss comes for you. Kill him and that gang is
+  finished.
+- Changed: up to five bodyguards. "Send bodyguards home" sends them all at once.
+- The turf code is a new file, bin\scripts\lib\drug_turf.luau. Installing by hand? Copy
+  the lib folder too.
+
+1.0.6
+-----
+- Changed: the Plug charges the game's own price for each drug (an ounce of Weed $90, of Cocaine $240).
+- Changed: what customers pay follows from the Plug's price: a gram sells for twice what it cost you, and bigger orders pay a little less a gram (an ounce 1.6 times, a pound 1.4, a kilo 1.3). Every size still makes money. Corners sell at the gram price.
+- Note: prices are lower than before, so you earn less a sale. Orders texted before the update keep their price.
+
+1.0.5
+-----
+- Fixed: your turf looked the same as the gangs' on the map, so a corner you took still looked like theirs. Your turf is now blue, the gangs' stays red.
+- Fixed: a turf zone could be drawn again on top of itself every few seconds.
+
+1.0.4
+-----
+- Fixed: the Plug's map marker did not get its name "Plug".
+- Changed: corners have no map marker any more, only their turf zone.
+- Changed: crews stand spread out across their zone instead of in a huddle.
+- Added: crews react. A rival crew turns on you when you fire a gun near them or aim at one of them, not only when you hurt one. Your crews and bodyguards go for whoever you are shooting at.
+- Everything from 1.0.3 below (tutorial, Plug marker, turf rings), for anyone who skipped it.
+
+1.0.3
+-----
+- Added: a tutorial for new players. It walks you through your first deal in the game's help box, one step at a time: open the app, find the Plug, buy an ounce, mark a stove, break it down, start dealing, take a text and hand it over. Each step ends by itself once you have done it.
+- Turn the tutorial off, or play it again: the app's SPOTS page, "Tutorial on / off". Players who already made a sale do not get it.
+- Added: the Plug's marker stays on the map at all times and is called "Plug" (the waypoint now only sets the satnav path).
+- Added: every corner has a coloured turf ring on the map: yours in one colour, the gangs' in another.
+
+1.0.2
+-----
+- Fixed: the phone app and HUD did not show on a fresh Vice Mods install. The mod now turns VISE's overlay on for you.
+- Keep VICEHUSTLING below VISE Menu in the load order.
+- Replaces 1.0.1 (same fix, new version number).
+
+1.0.0
+-----
+- First release.
