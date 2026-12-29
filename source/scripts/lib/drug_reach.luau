@@ -16,6 +16,7 @@
 -- tps, line (the customers), look (drug index, name -> model, kind), drugs.
 
 local M = {}
+local PC_ok, PC = pcall(require, "drug_plugcall")      -- FORK CHANGE: the Plug reaches you by phone (drug_calls.luau)
 
 local CONFIG = {
 	on = true,
@@ -215,7 +216,10 @@ function M.make(api)
 			end
 		end
 		if queue[1] ~= nil and tick >= queue[1].at then
-			api.say(table.remove(queue, 1).text)
+			local text = table.remove(queue, 1).text
+			if not (PC_ok and type(PC) == "table" and PC.send(text)) then      -- FORK CHANGE: the Plug calls
+				api.say(text)
+			end
 		end
 		if tick < next_check then
 			return nil

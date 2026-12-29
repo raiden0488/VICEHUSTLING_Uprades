@@ -47,7 +47,7 @@ local CONFIG = {
     war_counter = true,      -- set 189z24: during a gang war, how many are left to kill
     war_native = true,       -- as the game's own objective line; false: drawn by the mod, top middle
     war_counter_y = 0.06,    -- the drawn one: how far down the screen (0 = the top edge, 1 = the bottom)
-    heat = false,     -- the heat bar above the order's card; off since set 64 ("I dont want heat on
+    heat = true,      -- FORK CHANGE (was false): the heat bar above the order's card; off since set 64 ("I dont want heat on
                       -- the actual UI"): the heat is on the phone app only
     tutorial = true,  -- set 90: a new player (no sale yet) is walked through the first deal in the
                       -- game's help box; the app's SPOTS page has "Tutorial on / off" any time
@@ -894,6 +894,23 @@ local line, line_n = {}, 0       -- messages waiting for a tick: for the help bo
 -- ounces carried, the route to the Plug, sales, whether "D|" came, and "Tutorial on / off".
 local TU = { app = 0, kit = 0, oz = false, route = false, sales = 0, d = false, cmd = false, tile = false }
 do local ok, m = pcall(require, "drug_reach") TU.RW = (ok and type(m) == "table" and m.CONFIG.on == true) and m.words or nil end      -- set 237: reach, the words at a closed door
+-- FORK CHANGE: a message for the help box (the oldest goes when six wait), and lib\drug_say.luau.
+function TU.box(text)
+    if line_n == 6 then
+        table.remove(line, 1)
+        line_n -= 1
+    end
+    line_n += 1
+    line[line_n] = text
+end
+do
+    local ok, m = pcall(require, "drug_say")
+    if ok and type(m) == "table" then
+        TU.SAY = m.init({ box = TU.box, get = CONFIG.sv_get, set = CONFIG.sv_set })
+    else
+        vise.log(TAG .. "no lib\\drug_say.luau: every message goes in the help box")
+    end
+end
 -- Set 138: what the update's tutorial steps watch for, seen in the mod's own messages.
 local TN = { cook = false, bought = false, cooking = false, potdown = false, planted = false, watered = false, harvest = false,
     trap = false, troute = false, door = false, cooker = false }
@@ -953,12 +970,11 @@ pcall(vise.events.on, "drug_state", function(text)
         war_text = text
     elseif kind == "M" then
         pcall(tn_hear, string.sub(text, 3))
-        if line_n == 6 then
-            table.remove(line, 1)
-            line_n -= 1
+        -- FORK CHANGE: lib\drug_say.luau picks where it is shown (pop-up, text, subtitle or this box)
+        local words = pieces(string.sub(text, 3))
+        if not (TU.SAY and TU.SAY.take(words)) then
+            TU.box(words)
         end
-        line_n += 1
-        line[line_n] = pieces(string.sub(text, 3))
     elseif kind ~= "S" then
         inbox[kind] = text
         news = true
@@ -1647,7 +1663,8 @@ end
 
 local function draw_bottom(x, y)
     -- Set 62: the heat, white while cold, pink when warm, red from hot.
-    if heat > 0 and CONFIG.heat then
+    -- FORK CHANGE: only while actively dealing: posted up ("U|1|...") or with an order under way.
+    if heat > 0 and CONFIG.heat and (busy or string.sub(inbox.U or "", 3, 3) == "1") then
         local r, g, b = 255, 255, 255
         if heat_t == 2 then
             r, g, b = 245, 96, 160
@@ -2243,12 +2260,14 @@ local function tut_say(text)
 end
 
 -- A new step is saved and its tip goes up at once (after the tip on screen has had 3 seconds).
+-- FORK CHANGE: only while the app is open (it kept prompting a player who had not opened it). A step that comes
+-- while it is closed waits, unsaid, for the next time it is opened.
 local function tut_go(n)
-    tut, tut_back, tut_shown, tut_said = n, 0, tick, 1
+    tut, tut_back, tut_shown, tut_said = n, 0, tick, if TU.app == 1 then 1 else 0
     tut_at = tick
     pcall(CONFIG.sv_set, "tutorial", n)
     vise.log(TAG .. "tutorial: step " .. n)
-    if n <= TUT_N + 1 then
+    if n <= TUT_N + 1 and TU.app == 1 then
         tut_say(tut_text(n))
     end
 end
@@ -2262,9 +2281,9 @@ local function tut_done(shown)
     if n == 1 then
         return TU.app == 1
     elseif n == 2 then
-        return TU.route or plug_near or TU.oz or any
+        return TU.route or plug_near or any
     elseif n == 3 then
-        return TU.oz or any
+        return any      -- FORK CHANGE: was also done with any drug item in your pockets (TU.oz)
     elseif n == 4 then
         return TN.trap
     elseif n == 5 then
@@ -2355,12 +2374,23 @@ local function tutorial()
     elseif n ~= tut then
         tut_go(n)
     end
-    if tut_said < 3 and tick - tut_shown >= (tut_said == 0 and 60 or 300) * TPS and line_n == 0 and tip_id == nil then
+    -- FORK CHANGE: said once each time the app is opened, no reminders (was: a minute after loading, then twice more)
+    if TU.app ~= 1 then
+        TU.told = false
+        for i = line_n, 1, -1 do -- a tip still waiting when the app closes is dropped
+            if string.sub(line[i], 1, 9) == "Tutorial " and string.find(line[i], "^Tutorial %d") then
+                table.remove(line, i)
+                line_n -= 1
+            end
+        end
+    elseif tut_said == 0 or not TU.told then
         if tut_said == 0 then
             tut_at = tick      -- set 189u: an info step's 45 s count from when it is first said
         end
-        tut_shown, tut_said = tick, tut_said + 1
-        tut_say(tut_text(tut))
+        if tut_said == 0 or tick - tut_shown >= 20 then
+            tut_say(tut_text(tut))
+        end
+        TU.told, tut_shown, tut_said = true, tick, tut_said + 1
     end
 end
 
@@ -2416,6 +2446,9 @@ vise.on_tick(function()
     war_step()
     if OBJ.ch ~= nil then
         answer()
+    end
+    if TU.SAY then      -- FORK CHANGE
+        TU.SAY.step(1 / TPS, native)
     end
     if line_n > 0 or tip_id ~= nil then
         tips()

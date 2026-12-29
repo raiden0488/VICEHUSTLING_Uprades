@@ -1136,7 +1136,9 @@ local HOME_NAMES = {
 -- the kitchen's middle, and then a metre off the hob. A whole kitchen whose hob is known is taken
 -- as soon as a ray meets it on your floor, the Cooker on the hob. { model, its middle x, y, the
 -- hob x, y }: Boobie's is where the user moved the Cooker to (four saves agree to 5 cm).
-local HOME_HOB = { { "0x7EDBDFF12B9811AD", -467.86, 1236.15, -467.36, 1237.01 } }
+-- FORK CHANGE: Jason's House too (ky35_hse1b_kitchen): his stove is its own prop_am_cooker_01b in the counter's gap.
+local HOME_HOB = { { "0x7EDBDFF12B9811AD", -467.86, 1236.15, -467.36, 1237.01 },
+	{ "0xFAE751A4C5865558", -2347.82, -5531.20, -2347.82, -5532.62 } }
 local homes = {}           -- { { x, y, z }, ... }: home cookers with a drug lab
 local HM = { turn = 0, inn = 0, rays = 0, gave_up = {}, said = 0, seen = {}, seen_n = 0, far = {} }
 do

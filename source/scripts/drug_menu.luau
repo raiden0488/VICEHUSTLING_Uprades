@@ -2,7 +2,7 @@
 --
 --   the phone      the dealing app, on the game's own phone: its TRAP tile opens it (set 120;
 --                  where no tile can be made, a prompt with the app's name). Pages: ORDERS,
---                  STASH, SPOTS (kitchens, trap houses, the Plug), LINE, TURF WARS.
+--                  STASH, SPOTS (kitchens, trap houses, the Plug), LINE, TURF WARS, TEXTS.
 --   the kitchen    its menu, only in a kitchen: break ounces down, pack, stash.
 --   the Plug       his menu, only when you stand with him: buy.
 --                  Both are the game's own list menu (drug_dealer.luau), or drawn here.
@@ -637,6 +637,16 @@ inbox.bn = (function()
 	vise.log(TAG .. "lib\\drug_burner.luau is not there: no \"Drop this number\" row, as before")
 	return false
 end)()
+-- FORK CHANGE: the page TEXTS, "Encrypted": the texts people sent you (lib\drug_inbox.luau; false: not there).
+inbox.enc = (function()
+	local ok, m = pcall(require, "drug_inbox")
+	if ok and type(m) == "table" and type(m.draw) == "function" and m.CONFIG.on then
+		table.insert(PAGES, "TEXTS")
+		return m
+	end
+	vise.log(TAG .. "no page TEXTS: lib\\drug_inbox.luau " .. tostring(m))
+	return false
+end)()
 
 -- What is drawn; built in rebuild(), only when something changed.
 local r_icon, r_label, r_value, r_cmd, r_dim, rows = {}, {}, {}, {}, {}, 0
@@ -1226,6 +1236,11 @@ local function rebuild()
 		page_spots()
 	elseif page == 4 then
 		page_line()
+	elseif page == 6 and inbox.enc then      -- FORK CHANGE
+		note1, note2, note1r, note2r = inbox.enc.rows(row, AT)
+		if inbox.enc.reading() then
+			foot = use_pad and P("D-pad read   B back") or "I K read   O back"
+		end
 	else
 		page_orders(true)
 	end
@@ -1265,6 +1280,9 @@ local function use(i)
 		mode = mode % #MODES + 1
 	elseif cmd == "ui|many" then
 		many = not many
+	elseif inbox.enc and string.sub(cmd, 1, 7) == "ui|enc|" then      -- FORK CHANGE: his texts, on the last one
+		inbox.enc.open(string.sub(cmd, 8))
+		sel = 9999
 	elseif inbox.bn and string.sub(cmd, 1, 7) == "ui|burn" then      -- set 237: asks once, then sends "b|burn|<heat level>"
 		inbox.bn.press(cmd, tick, send)
 	else
@@ -1477,8 +1495,10 @@ end
 local function rt_put(e, id)
 	pcall(vise.native.call, "GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", e, 0, id)
 end
+-- FORK CHANGE (2): ours is kept for the next time, as other phone apps do. Let go of in the same tick, while
+-- the phone still pointed at it, it left the lock screen on the phone.
 local function real_end()
-	if rt < 0 then
+	if rt_ent == nil then
 		return
 	end
 	-- (gfx() is defined further down, so it is not known here: calling it stopped this script the
@@ -1490,8 +1510,7 @@ local function real_end()
 	if rt_was > 0 and rt_ent and vise.native.handle_valid(rt_ent) then
 		rt_put(rt_ent, rt_was)
 	end
-	pcall(vise.native.call, "GRAPHICS::_DEALLOCATE_RENDER_TARGET", "i32->", rt)
-	rt, rt_ent, q_at, q_wait, q_live = -1, nil, 9999, 0, false
+	rt_ent, q_at, q_wait, q_live = nil, 9999, 0, false
 end
 pcall(vise.on_unload, function(why)
 	if why ~= "shutdown" then
@@ -1561,17 +1580,20 @@ local function draw_phone()
 	end
 	text_right(PW - 15, 37, clock, 165, 167, 180)
 	-- The pages: five pills across, the one you are on filled.
-	local tx = 13
+	-- FORK CHANGE: six with TEXTS, closer together; its name is pink while there is something new.
+	local tx, pad, all = 13, #PAGES > 5 and 8 or 9, #PAGES > 5 and 29 or 24
 	for i = 1, #PAGES do
 		local nm = PAGES[i] == "TURF WARS" and "TURF" or PAGES[i]
-		local w = #nm * CW + 9
+		local w = #nm * CW + pad
 		if i == page then
 			R(tx, 55, w, 15, 245, 96, 160, 255, 5)
 			T(tx + 5, 56, nm, 12, 12, 17, 255)
+		elseif i == 6 and inbox.enc.unread() then
+			T(tx + 5, 56, nm, 245, 96, 160, 255)
 		else
 			T(tx + 5, 56, nm, 130, 132, 146, 255)
 		end
-		tx += w + (PW - 26 - 24 * CW - 45) / 4
+		tx += w + (PW - 26 - all * CW - pad * #PAGES) / (#PAGES - 1)
 	end
 	-- How you stand, and the heat.
 	local n = (PW - 42) // CW
@@ -1616,7 +1638,9 @@ local function draw_phone()
 		T(21, y + 47, wrap(m3, math.max(1, n)), 165, 167, 180, 255)
 		y += 71
 	end
-	if rows > 0 then
+	if page == 6 and inbox.enc.reading() then      -- FORK CHANGE: somebody's texts
+		y = inbox.enc.draw({ R = R, T = T, bub = bub, cut = cut, wrap = wrap, n = math.max(1, n) }, y, ph - 50, sel)
+	elseif rows > 0 then
 		local fit = math.max(1, (ph - 56 - y) // 22)
 		bub(y, y + 3, 1)
 		y = draw_rows(13, y + 3, PW - 26, 22, fit, bub)
@@ -1635,7 +1659,7 @@ pcall(vise.ui.on_hud, function()
 		end
 		return
 	end
-	if kind == 1 and (rt >= 0 or (CONFIG.real_screen == true and rt_fail < 2 and face_tries < 20 and real())) then
+	if kind == 1 and (rt_ent ~= nil or (CONFIG.real_screen == true and rt_fail < 2 and face_tries < 20 and real())) then
 		return     -- in the phone's own display, or about to be
 	end
 	place()
@@ -1780,7 +1804,7 @@ local function real_step()
 	end
 	if rt_ent ~= phone_ent then
 		local ok, was = pcall(N, "HUD::_GET_ENTITY_RENDER_TARGET_ID", "h,i32->i32", phone_ent, 0)
-		rt_was = ok and type(was) == "number" and was ~= rt and was or -1
+		rt_was = ok and type(was) == "number" and was > 0 and was ~= rt and was or rt_was     -- FORK CHANGE: else the last known
 		rt_put(phone_ent, rt)
 		rt_ent, painted, p_gen = phone_ent, {}, -1
 	end
@@ -1861,6 +1885,7 @@ local function open_as(k)
 	sel = 1
 	if k == 1 then
 		page = 1
+		if inbox.enc then inbox.enc.close() end      -- FORK CHANGE
 		sel = (offer_on or job_on) and 2 or 1
 	elseif k == 2 then
 		for i = #NAMES, 1, -1 do
@@ -1975,6 +2000,14 @@ local function keys()
 	if toggle and open and pick > 0 then
 		toggle, pick, dirty = false, 0, true     -- O / B while choosing an amount: back to the list
 	end
+	if toggle and open and kind == 1 and inbox.enc and inbox.enc.reading() then      -- FORK CHANGE: from his texts back to the names
+		toggle, dirty = false, true
+		local _, who = inbox.enc.close()
+		sel = 1
+		for i, p in inbox.enc.people() do
+			sel = p.who == who and i or sel
+		end
+	end
 	-- O and LB + D-pad right close whatever is open, and without a tile open the app (phone out).
 	if toggle and open then
 		open, dirty = false, true
@@ -2044,10 +2077,12 @@ local function keys()
 	if pressed(CONFIG.key_left, 2) or (p_left and not hold) then
 		if kind == 1 then
 			page, sel, dirty = (page - 2) % #PAGES + 1, 1, true
+			if inbox.enc then inbox.enc.close() end      -- FORK CHANGE
 		end
 	elseif pressed(CONFIG.key_right, 3) or (p_right and not hold) then
 		if kind == 1 then
 			page, sel, dirty = page % #PAGES + 1, 1, true
+			if inbox.enc then inbox.enc.close() end      -- FORK CHANGE
 		end
 	elseif k_use or p_a then
 		use(sel)
@@ -2119,6 +2154,15 @@ inbox.tick = function()
 	tick += 1
 	if news then
 		read_notes()
+	end
+	if inbox.enc then      -- FORK CHANGE: what came is kept (dt: about, 43 ticks a second)
+		local ok, new = pcall(inbox.enc.step, 1 / 43)
+		if ok and new then
+			dirty = true
+			if inbox.enc.reading() and sel == rows then
+				sel = 9999      -- on his last text: on to the new one
+			end
+		end
 	end
 	if tick % 1800 == 100 and scr_tries < 6 then
 		screen()

@@ -122,10 +122,13 @@ local CONFIG = {
     -- Set 202 ("make posted up customers come more"): the next sets out 5 to 15 s after the last
     -- one left (was 15 to 40), the first 4 s after you post up (was 8), and they appear 20 to 32 m
     -- off (was 28 to 45: a shorter walk, so less waiting for each).
-    post = { range = 0, fast = 3.5, max_g = 28, first = 4, gap_min = 5, gap_max = 15, from_min = 20, from_max = 32,
+    -- FORK CHANGE: they start 45 to 75 m off (was 20 to 32), only
+    -- where you cannot see them (lib\drug_unseen.luau), 25 to 90 s apart and mostly the shorter waits (was 5 to 15),
+    -- the first after 12 s (was 4).
+    post = { range = 0, fast = 3.5, max_g = 28, first = 12, gap_min = 25, gap_max = 90, from_min = 45, from_max = 75,
         line = 40, rob = 8, corner_range = 40, corner_gap = 0.5,
         bust_wait = 60 },       -- set 203: seconds nobody walks up after you sold to an officer (he is arresting you)
-    sample_range = 10.0,         -- metres: a passer-by you lock on to this close gets "Offer a sample"
+    sample_range = 4.0,          -- FORK CHANGE (was 10.0). metres: a passer-by you lock on to this close gets "Offer a sample"
     sample_join = 35,            -- of 100 offered a sample: take it and save your number (set 48: 35, was 25)
     sample_join_low = 70,        -- the same for vagrants and junkies
     sample_join_gang = 60,       -- and for gang members (model keys: KINDS below)
@@ -1274,7 +1277,7 @@ local function activate(o)
     crew_tell(o.qty)
     if CONFIG.tk then CONFIG.tk.offer(o, admin.job) end      -- set 237: he may ask to pay later (lib\drug_tick.luau)
     if o.walk then              -- set 200: drug_dropoff.luau: the order that follows walks up to you
-        pcall(vise.events.emit, "drug_job_walk", "1")
+        pcall(vise.events.emit, "drug_job_walk", o.him or "1")      -- FORK CHANGE: him, a passer-by's handle
     end
     local ok, heard = pcall(vise.events.emit, "drug_job", string.format("%s|%s|%s|%d|%d|%.2f|%.2f|%.2f",
         o.who, o.model, DRUGS[o.drug].name, o.qty, o.price, o.x, o.y, o.z))
@@ -1371,7 +1374,11 @@ local function job_done(text)
     local walk = j ~= nil and j.walk == true        -- set 200
     if walk then
         local f = post.corner and CONFIG.post.corner_gap or 1
-        post.next = tick + math.floor(math.random(CONFIG.post.gap_min, CONFIG.post.gap_max) * f * TPS)
+        if post.st then      -- FORK CHANGE: the more people around, the sooner the next one
+            f *= post.st.pace(post.st.crowd(px, py))
+        end
+        -- FORK CHANGE: uneven waits, the short ones more often
+        post.next = tick + math.floor((CONFIG.post.gap_min + (CONFIG.post.gap_max - CONFIG.post.gap_min) * math.random() ^ 1.6) * f * TPS)
     end
     if switching ~= nil then
         go_next, switching = switching, nil
@@ -1463,8 +1470,72 @@ local function post_who()
     return nil, who, model
 end
 
+-- FORK CHANGE: who walks up is one of the game's own people around you (lib\drug_street.luau). Few
+-- people, few customers; an officer in sight, none.
+function post.real()
+    local st = post.st
+    local me = st.me()
+    if me == nil or not st.on_foot(me) then
+        post.next = tick + 3 * TPS
+        if me ~= nil and tick >= (post.told_car or 0) then
+            post.told_car = tick + 180 * TPS
+            say("Get out of the car: people come up to you on foot.")
+        end
+        return
+    end
+    local cop = st.police(px, py, pz, true)
+    if cop ~= nil and cop <= st.CONFIG.shy then
+        post.next, post.last = tick + 4 * TPS, tick
+        if tick >= (post.told_cop or 0) then
+            post.told_cop = tick + 120 * TPS
+            say("Police close by: nobody comes up to you while they are in sight.")
+        end
+        return
+    end
+    local e = st.pick(me, px, py, pz, tick)
+    if e == nil then
+        post.next = tick + 3 * TPS
+        if tick - (post.last or 0) > 45 * TPS then
+            post.last = tick + 120 * TPS
+            say("Not enough people around here. Find a busier spot.")
+        end
+        return
+    end
+    post.last = math.max(post.last or 0, tick)
+    if e == false then          -- asked, and not interested
+        post.next = tick + math.random(3, 9) * TPS
+        return
+    end
+    local d, free = pick_drug(), {}
+    for _, s in CUSTOMERS do
+        local who = string.match(s, "^(.-)|")
+        local girl = string.find(LOOKS.girls, " " .. who .. " ", 1, true) ~= nil
+        if girl ~= e.male and not line_find(who) and not (CONFIG.away and CONFIG.away(who)) then
+            table.insert(free, who)
+        end
+    end
+    if d == nil or #free == 0 then
+        post.next = tick + 20 * TPS
+        return
+    end
+    local k, price = size_and_price(d, 0, CONFIG.post.max_g)
+    local o = { who = free[math.random(#free)], model = e.model, c = nil, drug = d, qty = SIZE_G[k], price = price, x = e.x, y = e.y, z = e.z,
+        what = what_of(d, k), due = gm, walk = true, him = st.hex(e.h) }
+    vise.log(TAG .. string.format("post up: a passer-by (%s, model %s) comes over for %s, $%d, from %.0f m off; %d people around", o.who, e.model,
+        o.what, price, e.d, st.crowd(px, py)))
+    activate(o)
+    if busy then
+        post.n += 1
+    else
+        post.next = tick + 30 * TPS
+    end
+end
+
 -- One try at a walk-up: who, what, and a place a little way off for him to come from.
 local function post_try()
+    if post.st then      -- FORK CHANGE
+        return post.real()
+    end
     local c, who, model = post_who()
     local d = (c ~= nil and avail(c.fav) >= 1 and selling(c.fav)) and c.fav or pick_drug()
     if who == nil or d == nil then
@@ -1474,11 +1545,24 @@ local function post_try()
     local was = tries
     local x, y, z = find_spot(nil, CONFIG.post.from_min, CONFIG.post.from_max)
     tries = was
+    if x ~= nil then            -- FORK CHANGE: truly that far off, off the road and out of your sight
+        if post.eye == nil then
+            local ok, m = pcall(require, "drug_unseen")
+            post.eye = ok and type(m) == "table" and type(m.ok) == "function" and m or false
+            if not post.eye then
+                vise.log(TAG .. "post up: scripts\\lib\\drug_unseen.luau did not load: " .. tostring(m))
+            end
+        end
+        local far = math.sqrt((x - px) ^ 2 + (y - py) ^ 2)
+        if far < CONFIG.post.from_min * 0.9 or far > CONFIG.post.from_max * 1.1 or (post.eye and not post.eye.ok(x, y, z, N)) then
+            x = nil
+        end
+    end
     if x == nil then
         post.miss += 1
         if post.miss % 25 == 0 then
             vise.log(TAG .. "post up: no place for a walk-up to come from in " .. post.miss .. " tries")
-            post.next = tick + 15 * TPS
+            post.next = tick + 5 * TPS      -- FORK CHANGE: was 15 (more places are turned down now)
         end
         return
     end
@@ -1544,14 +1628,29 @@ local function post_toggle()
     post.on, post.x, post.y, post.z = true, px, py, pz
     post.n, post.miss, post.corner, post.ask = 0, 0, false, 0
     post.next = tick + CONFIG.post.first * TPS
+    if post.st == nil then      -- FORK CHANGE
+        local ok, m = pcall(require, "drug_street")
+        post.st = ok and type(m) == "table" and m or false
+        if not post.st then
+            vise.log(TAG .. "post up: scripts\\lib\\drug_street.luau did not load: " .. tostring(m))
+        end
+    end
+    post.last = tick
     dirty = true
     vise.log(TAG .. string.format("post up: at %.1f %.1f %.1f", px, py, pz))
     post.lx, post.ly, post.fast = px, py, false
-    say("Posted up. Small orders walk up to you; bigger ones still text.")
+    say(post.st and "Posted up. People passing by may come over: the busier the spot, the more. Bigger orders still text."
+        or "Posted up. Small orders walk up to you; bigger ones still text.")
 end
 
 -- Once a tick while you are posted up.
 local function post_step()
+    if post.st and have_pos and tick % 5 == 2 then      -- FORK CHANGE: who is around
+        local me = post.st.me()
+        if me ~= nil then
+            post.st.scan(me, px, py, pz, tick, 2)
+        end
+    end
     if tick % 15 == 3 then
         if have_pos and CONFIG.post.range > 0 and (px - post.x) ^ 2 + (py - post.y) ^ 2 > CONFIG.post.range * CONFIG.post.range then
             post_end("you left the spot", "You left your spot: no longer posted up.")
@@ -1867,7 +1966,7 @@ local PACK = nil
 do
     local ok, make = pcall(require, "drug_pack")
     if ok and type(make) == "function" then
-        local ok2, p = pcall(make, { call = N, log = function(s) vise.log(s) end })
+        local ok2, p = pcall(make, { call = N, log = function(s) vise.log(s) end, save = CONFIG.sv_set, load = CONFIG.sv_get })
         PACK = (ok2 and type(p) == "table" and type(p.sample) == "function") and p or nil
     end
     if not PACK then
@@ -2047,6 +2146,10 @@ local function sample_who(near)
             return nil
         end
     end
+    local okp, cop = pcall(N, "PED::_IS_PED_A_COP", "h->b", h)      -- FORK CHANGE: no samples for officers
+    if okp and cop == true then
+        return nil
+    end
     local ok1, mission = pcall(N, "ENTITY::IS_ENTITY_A_MISSION_ENTITY", "h->b", h)
     local ok2, in_car = pcall(N, "PED::IS_PED_IN_ANY_VEHICLE", "h,b->b", h, false)
     local ok3, dead = pcall(N, "ENTITY::IS_ENTITY_DEAD", "h->b", h)
@@ -2089,6 +2192,16 @@ local function sample_give()
         return
     elseif r > join + CONFIG.sample_take then
         say("Not interested.")
+        if sp.voice == nil then      -- FORK CHANGE: and they say so (lib\drug_voice.luau)
+            local okv, v = pcall(require, "drug_voice")
+            sp.voice = okv and type(v) == "table" and v or false
+        end
+        if sp.voice then
+            local okv, e = pcall(sp.voice.refuse, ped, select(2, pcall(N, "PLAYER::PLAYER_PED_ID", "->h")), tick)
+            if not okv then
+                vise.log(TAG .. "sample: voice: " .. tostring(e))
+            end
+        end
         pcall(vise.events.emit, "drug_sold", "=0|s")     -- set 64: heat for the offer
         return
     end
@@ -2197,6 +2310,9 @@ local function hand_step()
 end
 
 local function sample_step()
+    if sp.voice then      -- FORK CHANGE
+        pcall(sp.voice.step, tick)
+    end
     hand_step()
     if buy_ask ~= nil then        -- set 189z23: a plug's hand-over was asked for
         buy_step()

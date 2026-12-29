@@ -53,18 +53,19 @@ foreach ($a in @($env:VH_A1, $env:VH_A2)) {
     if ("$a" -ieq '/q') { $Quiet = $true } elseif ($Target -eq '') { $Target = "$a".Trim().Trim('"') }
 }
 $Names = @('drug_cook', 'drug_dealer', 'drug_dropoff', 'drug_grow', 'drug_menu', 'drug_orders', 'drug_phone',
-           'drug_plug', 'drug_plugs', 'drug_streets', 'drug_tile', 'drug_trap', 'drug_ui')
-$Pictures = @('drug_plug_contact.png', 'drug_tile.png', 'drug_tile_round.png', 'drug_wallpaper.png', 'drug_wallpaper_blurred.png',
+           'drug_plug', 'drug_plugs', 'drug_streets', 'drug_tile', 'drug_trap', 'drug_ui', 'drug_badge', 'drug_calls')
+$Pictures = @('drug_badge_contact.png', 'drug_call_badge.png', 'drug_call_card.png', 'drug_call_phone.png', 'drug_call_plug.png',     # the fork's
+              'drug_plug_contact.png', 'drug_tile.png', 'drug_tile_round.png', 'drug_wallpaper.png', 'drug_wallpaper_blurred.png',
               'drug_icon_cook.png', 'drug_icon_lab.png', 'drug_icon_leader.png', 'drug_icon_order.png', 'drug_icon_package.png',
               'drug_icon_plug.png', 'drug_icon_port.png', 'drug_icon_rival.png', 'drug_icon_rumour.png', 'drug_icon_trap.png',
               'drug_lab.png',                                               # a picture of older versions
               'drug_ring.wav')
-$SoundFiles = @('call.wav', 'text.wav')
+$SoundFiles = @('call.wav', 'text.wav', 'plug_owe_hit.wav', 'plug_owe_last.wav', 'plug_owe_up.wav', 'plug_raid_corner.wav', 'plug_raid_lab.wav', 'plug_raid_watch.wav', 'plug_rep2.wav', 'plug_rep3.wav', 'plug_rep4.wav')
 $Addon = @('vh_brick_01a.zdr', 'vh_brick_01a.ztyp', 'vh_crack_bag_01a.zdr', 'vh_crack_bag_01a.ztyp')     # mods\stream\addon: only these four
 $Modules = @('drug_turf', 'drug_spot', 'drug_doors', 'drug_pack', 'drug_map',
              'drug_select', 'drug_wheel', 'drug_ring', 'drug_border', 'drug_arrest', 'drug_burner', 'drug_corners',
              'drug_crew', 'drug_drought', 'drug_loyalty', 'drug_poach', 'drug_raids', 'drug_reach', 'drug_risk',
-             'drug_slow', 'drug_snitch', 'drug_tick', 'drug_carside')     # scripts\lib (1.7.1: 23 modules)
+             'drug_slow', 'drug_snitch', 'drug_tick', 'drug_carside', 'drug_badge_help', 'drug_inbox', 'drug_plugcall', 'drug_say', 'drug_shake', 'drug_street', 'drug_unseen', 'drug_voice')     # scripts\lib (1.7.1: 23 modules)
 
 function Say([string]$text) { Write-Host " $text" }
 

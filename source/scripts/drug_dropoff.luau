@@ -64,9 +64,9 @@ local CONFIG = {
 	-- is no waypoint and no marker. He counts as "there" within walk_near metres of you.
 	walk_stop = 1.6,             -- metres in front of you where he is sent
 	walk_pace = 1.0,             -- 1 = a walk
-	walk_hurry = 2.0,            -- set 201: his pace once he has fallen behind (you walk about while posted up)
+	walk_hurry = 1.4,            -- FORK CHANGE (was 2.0, a jog): his pace once he has fallen behind
 	walk_near = 4.5,             -- metres between you and him that count as "there"
-	walk_seconds = 100,          -- how long he keeps at it before he gives up
+	walk_seconds = 160,          -- FORK CHANGE (was 100: he comes from further off now): how long he keeps at it before he gives up
 	-- "make it so that undercovers can come up": of 100 walk-ups, how many are officers, by
 	-- heat (COLD, WARM, HOT, BURNING). A little over the orders' own odds: you stand in the open.
 	-- Customers on your line of loyalty undercover_loyal or more are never police, as before.
@@ -257,9 +257,15 @@ end)
 local walk_note = false          -- set 200: the order that comes next is a walk-up
 local taken = nil                  -- set 207: the officer who has your drugs: { him, who, name, qty, t0, down, told }
 local arrest = nil               -- set 203: the officer you sold to: { who, x, y, z, him, t0, tries, sent, on, chase }
-pcall(vise.events.on, "drug_job_walk", function()
-	walk_note = true
+pcall(vise.events.on, "drug_job_walk", function(text)
+	-- FORK CHANGE: a passer-by's handle (32 hex digits) when he is a real one from around you
+	walk_note = type(text) == "string" and #text == 32 and text or true
 end)
+local STREET = select(2, pcall(require, "drug_street"))      -- FORK CHANGE: real passers-by as customers
+if type(STREET) ~= "table" then
+	vise.log(TAG .. "no real passers-by: scripts\\lib\\drug_street.luau " .. tostring(STREET))
+	STREET = nil
+end
 -- Set 57: a big deal (he has guards): he stays with them at the spot, not called to your car.
 local guarded = false
 pcall(vise.events.on, "drug_job_guards", function(text)
@@ -506,7 +512,19 @@ local function start_job(text, walk)
 	end
 	job = { who = who, model = model, name = name, qty = tonumber(qty), price = tonumber(price), x = x, y = y, z = z,
 		left = (walk and CONFIG.walk_seconds or CONFIG.delivery_seconds) * TPS, cop = undercover(who, walk), told = false }
-	if walk then
+	if type(walk) == "string" then      -- FORK CHANGE: he is there already, and nobody else than he looks
+		local him = STREET and STREET.unhex(walk)
+		job.cop, job.told = false, true
+		if him == nil then
+			job = nil
+			vise.log(TAG .. "walk-up: " .. who .. " is gone already")
+			pcall(vise.events.emit, "drug_job_done", "dropped")
+			return
+		end
+		job.walk = { t0 = tick, sent = -100000, stall = 0, stood = false, him = him, real = true, hx = x, hy = y, hz = z }
+		STREET.hold(him)
+		vise.log(TAG .. string.format("walk-up: %s is a passer-by at %.1f %.1f %.1f", who, x, y, z))
+	elseif walk then
 		-- set 200: t0 when it began; him, hx hy hz his ped and where it is; sent when he was last
 		-- told to walk up; far how far he was then; stall how often he had not come nearer
 		job.walk = { t0 = tick, sent = -100000, stall = 0, stood = false }
@@ -514,6 +532,9 @@ local function start_job(text, walk)
 	end
 	if job.cop then
 		vise.log(TAG .. "undercover: " .. who .. " is police (heat level " .. cop.heat .. ")")
+	end
+	if type(walk) ~= "string" then      -- FORK CHANGE: for the dirty cop's word (lib\drug_badge_help.luau); nothing is shown
+		pcall(vise.events.emit, "drug_uc", who .. "|" .. (job.cop and 1 or 0) .. "|" .. (walk and 1 or 0))
 	end
 	begin_job()
 end
@@ -691,7 +712,16 @@ local function aside_step()
 end
 
 local function end_job(result, text)
-	if not (pack and pack.busy(customer_leave)) then     -- set 183: he walks off once the hand-over is done
+	local w = job ~= nil and job.walk or nil
+	if w ~= nil and w.real then      -- FORK CHANGE: a passer-by goes his own way, after the hand-over
+		local function leave()
+			STREET.release(w.him)
+		end
+		STREET.sell_off()
+		if not (pack and pack.busy(leave)) then
+			leave()
+		end
+	elseif not (pack and pack.busy(customer_leave)) then     -- set 183: he walks off once the hand-over is done
 		customer_leave(true)
 	end
 	job, pay, ride = nil, nil, nil
@@ -809,10 +839,10 @@ local function hand_over(ped, quick)
 		if w ~= nil then            -- set 200: he is where he walked to, not at his spot
 			sx, sy, sz = w.hx or px, w.hy or py, (w.hz or pz) - 1.0
 		end
-		local okp, r = pcall(pack.start, ped, job.name, job.qty, job.price, px, py, pz, sx, sy, sz)
+		local okp, r = pcall(pack.start, ped, job.name, job.qty, job.price, px, py, pz, sx, sy, sz, w ~= nil and w.real and w.him or nil)      -- FORK CHANGE: him
 		packed = okp and r == true
 	end
-	if HAND_OVER ~= 0 and not packed then
+	if HAND_OVER ~= 0 and not packed and not (job.walk ~= nil and job.walk.real) then
 		vise.log(ASK .. "CUST H " .. hex(ped) .. " " .. HAND_OVER)
 	end
 	if pack and not packed and ride ~= nil and ride.seated then      -- set 189z21: in your car, the product in his hand
@@ -1144,14 +1174,64 @@ local function walk_step(ped)
 		if d ~= nil and w.far ~= nil and not w.stood then
 			w.stall += 1
 		end
-		local hurry = w.stood or w.stall > 0        -- set 201: behind you: quicker
+		local hurry = w.stood or w.stall > 2        -- FORK CHANGE (was > 0): a way round a building is no reason to hurry
 		w.far, w.sent, w.stood = d, tick, false
 		vise.log(ASK .. string.format("CUST u %.2f %.1f", CONFIG.walk_stop, hurry and CONFIG.walk_hurry or CONFIG.walk_pace))
-		if w.stall == 4 and w.him ~= nil then
-			-- twenty seconds and no nearer: that ped is not him (or he is stuck)
+		if w.stall == 10 and w.him ~= nil then      -- FORK CHANGE (was 4): longer ways round
+			-- fifty seconds and no nearer: that ped is not him (or he is stuck)
 			vise.log(TAG .. "walk-up: " .. job.who .. " is not coming nearer: looking for him beside you from now on")
 			w.him, w.hx = nil, nil
 			w.blind = tick + 10 * TPS
+		end
+	end
+end
+
+-- FORK CHANGE: a passer-by comes over: one of the game's own people, led from here (the helper
+-- plugin only leads customers it made).
+local function street_step(ped)
+	local w = job.walk
+	local ok, foot = pcall(N, "PED::IS_PED_ON_FOOT", "h->b", ped)
+	local walking = not ok or foot ~= false
+	if walking ~= on_foot then
+		on_foot, dirty = walking, true
+	end
+	if pack and not pack.running() then
+		pcall(pack.warm, job.qty, job.name)
+	end
+	local x, y, z = nil, nil, nil
+	if vise.native.handle_valid(w.him) and STREET.well(w.him, ped) then
+		x, y, z = STREET.at(w.him)
+	end
+	if x == nil then
+		end_job("dropped", job.who .. " changed their mind and left.")
+		return
+	end
+	w.hx, w.hy, w.hz = x, y, z
+	local d = math.sqrt((x - px) ^ 2 + (y - py) ^ 2)
+	local there = d <= CONFIG.walk_near and math.abs(pz - z) < 3
+	if there ~= at_spot then
+		at_spot, dirty = there, true
+	end
+	if d > 70 then
+		end_job("dropped", "You left " .. job.who .. " behind.")
+	elseif d <= STREET.CONFIG.stop + 0.4 then
+		if not w.stood then
+			w.stood, w.stall, w.far = true, 0, nil
+			STREET.stand(w.him)
+			vise.log(TAG .. string.format("walk-up: %s is with you (%.1f m)", job.who, d))
+		end
+	elseif not (w.stood and d < 3.5) then
+		if w.stood then
+			w.stood, w.sent = false, -100000
+		end
+		if tick - w.sent >= 5 * TPS then
+			w.stall = (w.far ~= nil and d > w.far - 1.0) and w.stall + 1 or 0
+			w.sent, w.far = tick, d
+			if w.stall >= 6 then
+				end_job("dropped", job.who .. " could not get to you and left.")
+				return
+			end
+			STREET.come(w.him, ped)
 		end
 	end
 end
@@ -1371,7 +1451,11 @@ local function arrest_step(ped)
 end
 
 local function run_job(ped)
+	local real = job.walk ~= nil and job.walk.real == true      -- FORK CHANGE
 	if pay ~= nil then
+		if real then
+			STREET.sell_off()
+		end
 		if tick % 3 == 0 then
 			paying(ped)
 		end
@@ -1400,12 +1484,19 @@ local function run_job(ped)
 		end
 	end
 	-- Asking for lock_key is what puts the prompt on the customer; "down" is your press.
-	if lock_foot() and down(CONFIG.lock_key) then
+	if real then      -- FORK CHANGE: the plugin's prompt only goes on a customer of its own
+		if STREET.sell(job.walk.him, at_spot and on_foot) then
+			hand_over(ped)
+			return
+		end
+	elseif lock_foot() and down(CONFIG.lock_key) then
 		hand_over(ped)
 		return
 	end
 	if tick % 15 == 2 then
-		if job.walk ~= nil then
+		if real then
+			street_step(ped)
+		elseif job.walk ~= nil then
 			walk_step(ped)          -- set 200
 		else
 			watch_spot(ped)
@@ -1473,7 +1564,7 @@ do      -- set 183: the package hand-over
 	local ok, make = pcall(require, "drug_pack")
 	local ok2, p = false, nil
 	if ok and type(make) == "function" then
-		ok2, p = pcall(make, { call = N, log = function(s) vise.log(s) end })
+		ok2, p = pcall(make, { call = N, log = function(s) vise.log(s) end, save = CONFIG.sv_set, load = CONFIG.sv_get })      -- FORK CHANGE: save, load
 	end
 	pack = ok2 and type(p) == "table" and p or nil
 	if not pack then
@@ -1636,6 +1727,10 @@ end)
 -- A reload or a removal of this script takes its marker along (the game would keep it).
 pcall(vise.on_unload, function()
 	mark(false)
+	if STREET and job ~= nil and job.walk ~= nil and job.walk.real then      -- FORK CHANGE
+		pcall(STREET.sell_off)
+		pcall(STREET.release, job.walk.him)
+	end
 	if pack then
 		pcall(pack.stop)
 	end

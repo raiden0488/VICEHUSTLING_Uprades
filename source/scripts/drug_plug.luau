@@ -398,8 +398,13 @@ local function load_state()
 	home_x, home_y, home_z, home_h = plug_x, plug_y, plug_z, plug_h
 end
 
+-- FORK CHANGE: what the plugs send you out of the blue comes by phone (lib\drug_plugcall.luau, drug_calls.luau).
+CONFIG.by_phone = (function() local ok, m = pcall(require, "drug_plugcall") return ok and type(m) == "table" and m or nil end)()
 local function say(text)
 	vise.log(TAG .. text)
+	if CONFIG.by_phone and CONFIG.by_phone.send(text) then
+		return
+	end
 	pcall(vise.events.emit, "drug_state", "M|" .. text)
 end
 -- set 237: supply droughts (lib\drug_drought.luau; nil = none, as before)

@@ -159,6 +159,10 @@ local CONFIG = {
         spot_range = 60,         -- metres: "the same corner"
         spot_minutes = 15,       -- for this long after a sale there
         spot_add = 3,            -- more heat for each earlier sale on this corner (three at most)
+        -- FORK CHANGE: posted up you sell on one corner by design: less for that, but slower cooling, as the
+        -- customers come further apart now. The bar creeps up over a long stay.
+        post_add = 1,            -- spot_add while you are posted up
+        post_cool = 0.2,         -- cooling while posted up, times the usual
         -- Set 206 ("and heat should cool way quicker"): quiet_seconds 15 (was 60), cool_seconds 6
         -- (was 30): from 100 to nothing in 10 minutes while dealing, 5 with dealing off. My picks.
         quiet_seconds = 15,      -- no cooling for this long after a sale
@@ -169,6 +173,11 @@ local CONFIG = {
         call = { 0, 10, 25, 45 },    -- of 100 sales, how many are called in: COLD, WARM, HOT, BURNING
         stars = { 0, 1, 2, 3 },      -- and the stars the game then puts on you
         seen_stars = 3,          -- a sale while the police are on to you: one star more, up to this
+        -- FORK CHANGE: officers around you, on foot or driving by, during the hand-over (who sees what:
+        -- lib\drug_street.luau). Close by: saw_add heat and a star. A patrol car further off: glance_add.
+        watch_seconds = 5,
+        saw_add = 8,
+        glance_add = 8,
         arrested = 50,           -- heat taken off when you are arrested
         killed = 25,             -- and when you are killed
         -- Set 64 ("make giving samples add heat"): every sample you offer, taken or not; and
@@ -430,7 +439,7 @@ end)
 pcall(vise.events.on, "drug_sold", function(text)
     if type(text) == "string" and #sold_notes < 50 then
         table.insert(sold_notes, text)
-        if #HEAT.sold < 20 then
+        if #HEAT.sold < 20 and string.sub(text, -2) ~= "|c" then      -- FORK CHANGE: "|c": given to the dirty cop (drug_badge.luau), no heat
             table.insert(HEAT.sold, text)
         end
     end
@@ -1865,6 +1874,8 @@ pcall(vise.events.on, "drug_state", function(text)
         plug_near = string.sub(text, 5, 5) == "1"
     elseif kind == "D|" then
         HEAT.duty = string.sub(text, 3, 3) == "1"
+    elseif kind == "U|" then        -- FORK CHANGE: posted up or not (drug_orders.luau)
+        HEAT.posted = string.sub(text, 3, 3) == "1"
     elseif kind == "F|" then        -- set 210: fronting
         local on, owed, here = string.match(text, "^F|(%d)|(%d+)|(%d)")
         local can, pay = on == "1", here == "1" and (tonumber(owed) or 0) > 0
@@ -2427,9 +2438,23 @@ local function heat_sale(ped, text)
     again = math.min(again, 3)
     local oka, aware = pcall(N, "LAW::_ARE_ANY_LAW_PEDS_AWARE_OF_PED", "h->b", ped)
     local seen = HEAT.stars > 0 or (oka and aware == true)
-    heat_add((add + again * C.spot_add) * (seen and 2 or 1), text .. " sold" .. (again > 0 and ", " .. again .. " sold on this corner lately" or "")
+    heat_add((add + again * (HEAT.posted and C.post_add or C.spot_add)) * (seen and 2 or 1), text .. " sold" .. (again > 0 and ", " .. again .. " sold on this corner lately" or "")
         .. (seen and ", the police on to you" or ""))
     HEAT.quiet = tick + C.quiet_seconds * C.ticks_per_second
+    if not seen then      -- FORK CHANGE: is anyone of the police looking while it changes hands?
+        HEAT.glance = false
+        HEAT.eyes = tick + C.watch_seconds * C.ticks_per_second
+        if HEAT.street == nil then
+            local ok, m = pcall(require, "drug_street")
+            HEAT.street = ok and type(m) == "table" and m or false
+            if not HEAT.street then
+                vise.log(TAG .. "heat: scripts\\lib\\drug_street.luau did not load: " .. tostring(m))
+            end
+        end
+        if HEAT.street then
+            HEAT.street.clear()
+        end
+    end
     local t = heat_tier(HEAT.v)
     local was = HEAT.call
     if seen then
@@ -2438,7 +2463,7 @@ local function heat_sale(ped, text)
         end
     elseif was == 0 and math.random(100) <= C.call[t] then
         HEAT.call, HEAT.want, HEAT.why = tick + math.random(4, 10) * C.ticks_per_second, C.stars[t], "Someone called the police on that deal."
-    elseif again > 0 and t > 1 then
+    elseif again > 0 and t > 1 and not HEAT.posted then      -- FORK CHANGE: not while posted up
         say("Same corner again: more heat. Deal somewhere else.")
     end
     if HEAT.call ~= was then
@@ -2475,8 +2500,45 @@ local function heat_search(ped)
         end
     end
 end
+-- FORK CHANGE: for a few seconds after a sale: officers about, on foot or in a car?
+function HEAT.watch(ped)
+    local C, st = CONFIG.heat, HEAT.street
+    if not st or tick >= HEAT.eyes or HEAT.stars > 0 or down then
+        HEAT.eyes = nil
+        return
+    end
+    local x, y, z = st.at(ped)
+    if x == nil then
+        return
+    end
+    st.scan(ped, x, y, z, tick, 3)
+    if tick % 6 ~= 0 then
+        return
+    end
+    local what, d, kind = st.witness(x, y, z)
+    if what == nil then
+        return
+    end
+    if what == "saw" or not HEAT.glance then
+        vise.log(TAG .. string.format("heat: an officer %s, %.0f m off, %s", kind == "car" and "in a car" or "on foot", d, what))
+    end
+    if what == "saw" then
+        HEAT.eyes = nil
+        heat_add(C.saw_add, "the police saw a deal")
+        if HEAT.call == 0 or HEAT.want < 1 or HEAT.call > tick + C.ticks_per_second then
+            HEAT.call, HEAT.want, HEAT.why = tick + C.ticks_per_second, math.max(1, HEAT.call > 0 and HEAT.want or 0), "The police saw that deal."
+        end
+    elseif not HEAT.glance then      -- (once a sale; coming closer in time he may still see it)
+        HEAT.glance = true
+        heat_add(C.glance_add, "a patrol nearby during a deal")
+        say("Police nearby noticed something. Heat is up.")
+    end
+end
 local function heat_step(ped)
     local C = CONFIG.heat
+    if HEAT.eyes then      -- FORK CHANGE
+        HEAT.watch(ped)
+    end
     while #HEAT.sold > 0 do
         heat_sale(ped, table.remove(HEAT.sold, 1))
     end
@@ -2524,7 +2586,7 @@ local function heat_step(ped)
             heat_add(HEAT.stars * C.wanted_add, "wanted, " .. HEAT.stars .. " star(s)")
         end
     elseif tick >= HEAT.quiet and HEAT.v > 0 then
-        HEAT.v = math.max(0, HEAT.v - (HEAT.duty and 1 or C.off_duty) / C.cool_seconds)
+        HEAT.v = math.max(0, HEAT.v - (HEAT.duty and 1 or C.off_duty) * (HEAT.posted and C.post_cool or 1) / C.cool_seconds)      -- FORK CHANGE: posted up
     end
     heat_tell(false)
 end

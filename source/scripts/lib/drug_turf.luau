@@ -157,7 +157,11 @@ local CONFIG = {
 		reach = 130,                -- metres from you a dealer may be for a deal of his to be staged
 		again = 70,                 -- seconds before the same dealer, or the same buyer place, is used again
 		street = { 80, 200 },       -- seconds between two street deals
-		street_at = { 32, 55 },     -- metres from you the seller stands
+		street_at = { 35, 90 },     -- metres from you the seller stands (FORK CHANGE, was 32 to 55)
+		-- FORK CHANGE: nobody of a deal
+		-- turns up on a road or where you can see it, and a street deal is in an alley or a quiet corner (drug_spot.luau)
+		quiet = 8,                  -- places weighed before the best is taken; an alley is taken at once
+		quiet_min = 2,              -- the least shelter: 2 = one side closed in and no road near; none: later
 		-- the buyers: the customers' models (drug_orders.luau)
 		buyers = { "13bb5f7616899f6d", "2a183feb65e84a8c", "6f4a92e77592f563", "2d0764b63ae0cb7e", "f1b508c8730603af",
 			"cb497456903293de", "f77e3d519688c722", "d224e0da84676162", "f404154f7cfdecae", "d13b84fea300d58a", "09ba59df13c72376",
@@ -2464,14 +2468,54 @@ local function outdoors(x, y, z)
 	local _, inside = pcall(N, "INTERIOR::GET_INTERIOR_AT_COORDS", "v3->i32", x, y, z)
 	return not (type(inside) == "number" and inside ~= 0)
 end
+-- FORK CHANGE: off the road, with a few metres to spare
+function DL.off_road(x, y, z)
+	for _, o in { { 0, 0 }, { 3.5, 0 }, { -3.5, 0 }, { 0, 3.5 }, { 0, -3.5 } } do
+		local ok, road = pcall(N, "PATH::IS_POINT_ON_ROAD", "v3->b", x + o[1], y + o[2], z)
+		if ok and road == true then
+			return false
+		end
+	end
+	return true
+end
+-- FORK CHANGE: a wall between the camera and this point? The map only: not cars or people.
+DL.hit, DL.v1, DL.v2, DL.ent = buffer.create(8), buffer.create(32), buffer.create(32), buffer.create(32)
+function DL.walled(cx, cy, cz, x, y, z)
+	local ok, id = pcall(N, "SHAPETEST::START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE", "v3,v3,u32,h,u32->i32",
+		cx, cy, cz, x, y, z, 1, string.rep("\0", 16), 0)
+	if not ok or type(id) ~= "number" or id == 0 then
+		return false
+	end
+	buffer.writei32(DL.hit, 0, 0)
+	local ok2, st = pcall(N, "SHAPETEST::GET_SHAPE_TEST_RESULT", "i32,buf,buf,buf,buf,b->u32", id, DL.hit, DL.v1, DL.v2, DL.ent, false)
+	return ok2 and st == 2 and buffer.readi32(DL.hit, 0) ~= 0
+end
+-- FORK CHANGE: out of your sight: well outside the picture, or behind a wall. Not known: taken as seen.
+function DL.unseen(x, y, z)
+	local ok, cx, cy, cz = pcall(N, "CAMERA::GET_GAMEPLAY_CAM_COORD", "->v3")
+	local ok2, _, _, rz = pcall(N, "CAMERA::GET_GAMEPLAY_CAM_ROT", "i32->v3", 2)
+	if not (ok and ok2 and type(cx) == "number" and type(cy) == "number" and type(cz) == "number" and type(rz) == "number") then
+		return false
+	end
+	if math.abs(rz) > 6.4 then
+		rz = math.rad(rz)
+	end
+	local dx, dy = x - cx, y - cy
+	local d = math.sqrt(dx * dx + dy * dy)
+	if d > 1 and (dx * -math.sin(rz) + dy * math.cos(rz)) / d < 0.26 then      -- more than 75 degrees off to the side
+		return true
+	end
+	return DL.walled(cx, cy, cz, x, y, z + 0.6) and DL.walled(cx, cy, cz, x, y, z + 1.8)
+end
 -- Where a buyer turns up for someone at x, y, z who faces `face` (clockwise from north; nil: any).
 local function buyer_from(x, y, z, face)
 	local D = CONFIG.deals
-	for try = 1, 5 do
+	for try = 1, 8 do
 		local a = math.rad((face or math.random(0, 359)) + (try == 1 and 0 or math.random(-80, 80)))
 		local d = D.from[1] + math.random() * (D.from[2] - D.from[1])
 		local bx, by, bz = ground(x + math.sin(a) * d, y + math.cos(a) * d, z, 8.0)
-		if bx and (bx - RV.x) ^ 2 + (by - RV.y) ^ 2 > D.clear ^ 2 and (bx - x) ^ 2 + (by - y) ^ 2 > 12 ^ 2 and outdoors(bx, by, bz) then
+		if bx and (bx - RV.x) ^ 2 + (by - RV.y) ^ 2 > D.clear ^ 2 and (bx - x) ^ 2 + (by - y) ^ 2 > 12 ^ 2 and outdoors(bx, by, bz)
+			and DL.off_road(bx, by, bz) and DL.unseen(bx, by, bz) then
 			return bx, by, bz
 		end
 	end
@@ -2524,15 +2568,26 @@ local function deals_step()
 		if DL.at then
 			api.log(ASK .. "CUST b 0")
 		end
-		DL.at, DL.used, DL.s2 = where, {}, nil
+		DL.at, DL.used, DL.s2, DL.c = where, {}, nil, nil
 		DL.next = tick + (where and 8 or math.random(D.street[1], D.street[2]) // 2) * TPS
 	end
 	if W or F or RV.hold or RV.drive or down(0xD4) or down(VK_FISTS) then
 		return
 	end
 	if DL.s2 and tick >= DL.s2.t then          -- a street deal's buyer, a moment after his seller
-		api.log(DL.s2.line)
-		DL.s2 = nil
+		-- FORK CHANGE: his place is looked for now, out of your sight as you look now; none for a minute: he does not come
+		local q = DL.s2
+		local bx, by, bz = buyer_from(q.x, q.y, q.z, q.face)
+		if bx then
+			api.log(string.format("%sCUST b 6 %.2f %.2f %.2f %d %s s 5", ASK, bx, by, bz + 1, toward(bx, by, q.x, q.y),
+				D.buyers[math.random(#D.buyers)]))
+			DL.s2 = nil
+		elseif tick > q.till then
+			api.log(TAG .. "deals: no place out of your sight for the buyer: he does not come")
+			DL.s2 = nil
+		else
+			q.t = tick + TPS
+		end
 	end
 	if tick < DL.next then
 		return
@@ -2591,24 +2646,57 @@ local function deals_step()
 		if near == nil then
 			return
 		end
+		-- FORK CHANGE: a place a second is weighed until one is quiet enough (it was the first one, on a road or not)
+		DL.next = tick + TPS
+		local c = DL.c or { n = 0, tries = 0 }
+		DL.c = c
+		c.tries += 1
 		local a = math.random() * 2 * math.pi
 		local d = D.street_at[1] + math.random() * (D.street_at[2] - D.street_at[1])
 		local sx, sy, sz = ground(RV.x + math.sin(a) * d, RV.y + math.cos(a) * d, RV.z, 12.0)
-		if sx == nil or (sx - RV.x) ^ 2 + (sy - RV.y) ^ 2 < 20 ^ 2 or not outdoors(sx, sy, sz) then
+		if sx and (sx - RV.x) ^ 2 + (sy - RV.y) ^ 2 >= 25 ^ 2 and outdoors(sx, sy, sz) and DL.off_road(sx, sy, sz) then
+			local v, sides, _, alley = 4, 2, 0, false
+			if DL.spot == nil then
+				local ok, m = pcall(require, "drug_spot")
+				DL.spot = ok and type(m) == "table" and type(m.score) == "function" and m or false
+			end
+			if DL.spot then
+				v, sides, _, alley = DL.spot.score(sx, sy, sz)
+			end
+			if v and v >= D.quiet_min then
+				c.n += 1
+				if c.best == nil or v > c.best.v then
+					c.best = { x = sx, y = sy, z = sz, v = v, what = alley and "in an alley" or sides .. " of 8 sides closed in" }
+				end
+			end
+		end
+		local b = c.best
+		if b == nil or (b.v < 8 and c.n < D.quiet and c.tries < 25) then
+			if c.tries >= 25 then
+				DL.c, DL.next = nil, tick + 45 * TPS      -- nothing quiet around here: another time
+			end
 			return
 		end
+		local far = (b.x - RV.x) ^ 2 + (b.y - RV.y) ^ 2
+		if far < 25 ^ 2 or far > (D.street_at[2] + 15) ^ 2 or not DL.unseen(b.x, b.y, b.z) then
+			c.waits = (c.waits or 0) + 1
+			if far < 25 ^ 2 or far > (D.street_at[2] + 15) ^ 2 or c.waits >= 6 then
+				DL.c = { n = 0, tries = c.tries < 25 and c.tries or 0 }      -- in your sight, or left behind: look again
+				if c.tries >= 25 then
+					DL.next = tick + 45 * TPS
+				end
+			end
+			return
+		end
+		DL.c = nil
+		sx, sy, sz = b.x, b.y, b.z
 		local face = math.random(0, 359)
-		local bx, by, bz = buyer_from(sx, sy, sz, face)
-		if bx == nil then
-			return
-		end
 		local models = rv_gang(near).models
 		api.log(string.format("%sCUST b 5 %.2f %.2f %.2f %d %s n 0", ASK, sx, sy, sz + 1, (360 - face) % 360, models[math.random(#models)]))
-		DL.s2 = { t = tick + 3 * TPS, line = string.format("%sCUST b 6 %.2f %.2f %.2f %d %s s 5", ASK, bx, by, bz + 1,
-			toward(bx, by, sx, sy), D.buyers[math.random(#D.buyers)]) }
+		DL.s2 = { t = tick + 3 * TPS, till = tick + 60 * TPS, x = sx, y = sy, z = sz, face = face }
 		DL.slot[5] = tick + 150 * TPS
 		DL.next = tick + math.random(D.street[1], D.street[2]) * TPS
-		api.log(TAG .. string.format("deals: a street deal near you, a %s seller at %.0f %.0f", gname(near.gang), sx, sy))
+		api.log(TAG .. string.format("deals: a street deal near you, a %s seller at %.0f %.0f, %s, %.0f m from you, out of sight", gname(near.gang), sx, sy, b.what, math.sqrt(far)))
 	end
 end
 

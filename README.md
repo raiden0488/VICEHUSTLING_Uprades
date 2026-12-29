@@ -1,3 +1,7 @@
+> **Unofficial fork of [VICEHUSTLING by sylvester](https://github.com/Sylvester404/VICEHUSTLING), based on 1.7.1.**
+> What is different is in [FORK-CHANGES.md](FORK-CHANGES.md), and the changed files are in [source](source).
+> For the mod itself, use sylvester's releases. Same licence: CC BY-NC 4.0. The rest of this page is sylvester's own.
+
 🌴 VICEHUSTLING
 From a dime bag to the whole city.
 The drug-dealing career GTA VI's story mode never gave you. You start broke in Vice City with one plug's number in your phone. Flip ounces hand to hand, post up on the block, cook in your own trap house, put crews on corners, and decide what the gangs get from you: a cut, a supplier, or a war.

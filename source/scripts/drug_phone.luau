@@ -78,6 +78,13 @@ pcall(vise.events.on, "drug_state", function(text)
 	end
 end)
 
+-- FORK CHANGE: drug_calls.luau asks for his row's number, to put his texts in Messages.
+pcall(vise.events.on, "drug_contact_ask", function()
+	if C.id ~= nil then
+		pcall(vise.events.emit, "drug_contact", CONFIG.contact_name .. "|" .. C.id)
+	end
+end)
+
 -- What the Plug says on the phone: where he is, and the dearest things he has left today.
 local function plug_words()
 	if PLUG.spot == 0 then
@@ -145,6 +152,7 @@ local function contact_make(g)
 	if ok and type(id) == "number" and id ~= 0 then
 		C.id = id
 		say("c", CONFIG.contact_name .. " is in the phone's contacts (contact " .. id .. ")")
+		pcall(vise.events.emit, "drug_contact", CONFIG.contact_name .. "|" .. id)      -- FORK CHANGE: for drug_calls.luau's texts
 	elseif tostring(ok and why or id) == "not_supported" then
 		C.off = true
 		say("c", "the game takes no new contacts (not_supported): the Plug is not in the contact list")
