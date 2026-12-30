@@ -170,7 +170,7 @@ local CONFIG = {
         off_duty = 2,            -- ... this many times as fast while you are not dealing
         wanted_seconds = 10,     -- wanted: every this many seconds ...
         wanted_add = 1,          -- ... this much heat for each star
-        call = { 0, 10, 25, 45 },    -- of 100 sales, how many are called in: COLD, WARM, HOT, BURNING
+        call = { 0, 10, 25, 45 },    -- of 100 sales, how many are called in: COLD, WARM, HOT, BURNING (FORK CHANGE: only if a bystander saw it)
         stars = { 0, 1, 2, 3 },      -- and the stars the game then puts on you
         seen_stars = 3,          -- a sale while the police are on to you: one star more, up to this
         -- FORK CHANGE: officers around you, on foot or driving by, during the hand-over (who sees what:
@@ -2451,13 +2451,12 @@ local function heat_sale(ped, text)
     end
     table.insert(HEAT.spots, { px, py, tick })
     again = math.min(again, 3)
-    local oka, aware = pcall(N, "LAW::_ARE_ANY_LAW_PEDS_AWARE_OF_PED", "h->b", ped)
-    local seen = HEAT.stars > 0 or (oka and aware == true)
-    heat_add((add + again * (HEAT.posted and C.post_add or C.spot_add)) * (seen and 2 or 1), text .. " sold" .. (again > 0 and ", " .. again .. " sold on this corner lately" or "")
-        .. (seen and ", the police on to you" or ""))
+    -- FORK CHANGE: the game's "police aware of you" and a star do not count as seeing it any more (they went off deep in
+    -- the woods): only an officer who can see you, or a bystander who calls. Both are looked for in HEAT.watch.
+    heat_add(add + again * (HEAT.posted and C.post_add or C.spot_add), text .. " sold" .. (again > 0 and ", " .. again .. " sold on this corner lately" or ""))
     HEAT.quiet = tick + C.quiet_seconds * C.ticks_per_second
-    if not seen then      -- FORK CHANGE: is anyone of the police looking while it changes hands?
-        HEAT.glance = false
+    do      -- FORK CHANGE: is anyone of the police looking while it changes hands?
+        HEAT.glance, HEAT.party, HEAT.from = false, {}, tick
         HEAT.eyes = tick + C.watch_seconds * C.ticks_per_second
         if HEAT.street == nil then
             local ok, m = pcall(require, "drug_street")
@@ -2471,18 +2470,11 @@ local function heat_sale(ped, text)
         end
     end
     local t = heat_tier(HEAT.v)
-    local was = HEAT.call
-    if seen then
-        if HEAT.stars < C.seen_stars then
-            HEAT.call, HEAT.want, HEAT.why = tick + 2 * C.ticks_per_second, HEAT.stars + 1, "The police saw that deal."
-        end
-    elseif was == 0 and math.random(100) <= C.call[t] then
-        HEAT.call, HEAT.want, HEAT.why = tick + math.random(4, 10) * C.ticks_per_second, C.stars[t], "Someone called the police on that deal."
-    elseif again > 0 and t > 1 and not HEAT.posted then      -- FORK CHANGE: not while posted up
+    HEAT.caller = nil
+    if HEAT.call == 0 and HEAT.stars == 0 and math.random(100) <= C.call[t] then
+        HEAT.caller = C.stars[t]      -- somebody would call, if there is somebody (HEAT.watch)
+    elseif HEAT.stars == 0 and again > 0 and t > 1 and not HEAT.posted then      -- FORK CHANGE: not while posted up
         say("Same corner again: more heat. Deal somewhere else.")
-    end
-    if HEAT.call ~= was then
-        vise.log(TAG .. "heat: " .. HEAT.why .. " " .. HEAT.want .. " star(s) in " .. (HEAT.call - tick) // C.ticks_per_second .. " s")
     end
 end
 -- Set 66: stop and search, once a second (HEAT.search: where and when he began to eye you).
@@ -2518,8 +2510,11 @@ end
 -- FORK CHANGE: for a few seconds after a sale: officers about, on foot or in a car?
 function HEAT.watch(ped)
     local C, st = CONFIG.heat, HEAT.street
-    if not st or tick >= HEAT.eyes or HEAT.stars > 0 or down then
-        HEAT.eyes = nil
+    if not st or tick >= HEAT.eyes or down then
+        if HEAT.caller and st and not down then
+            vise.log(TAG .. "heat: somebody would have called the police, but nobody was there to see it")
+        end
+        HEAT.eyes, HEAT.caller = nil, nil
         return
     end
     local x, y, z = st.at(ped)
@@ -2527,8 +2522,20 @@ function HEAT.watch(ped)
         return
     end
     st.scan(ped, x, y, z, tick, 3)
+    if tick - HEAT.from < 14 then      -- (one round of looking) who is with you is no witness
+        st.party(x, y, HEAT.party)
+        return
+    end
     if tick % 6 ~= 0 then
         return
+    end
+    if HEAT.caller and HEAT.call == 0 then
+        local far = st.stander(x, y, z, HEAT.party)
+        if far then
+            HEAT.call, HEAT.want, HEAT.why = tick + math.random(4, 10) * C.ticks_per_second, HEAT.caller, "Someone called the police on that deal."
+            vise.log(TAG .. string.format("heat: a bystander %.0f m off saw it and calls: %d star(s) in %d s", far, HEAT.want, (HEAT.call - tick) // C.ticks_per_second))
+            HEAT.caller = nil
+        end
     end
     local what, d, kind = st.witness(x, y, z)
     if what == nil then
@@ -2538,9 +2545,13 @@ function HEAT.watch(ped)
         vise.log(TAG .. string.format("heat: an officer %s, %.0f m off, %s", kind == "car" and "in a car" or "on foot", d, what))
     end
     if what == "saw" then
-        HEAT.eyes = nil
+        HEAT.eyes, HEAT.caller = nil, nil
         heat_add(C.saw_add, "the police saw a deal")
-        if HEAT.call == 0 or HEAT.want < 1 or HEAT.call > tick + C.ticks_per_second then
+        if HEAT.stars > 0 then      -- wanted already: one star more
+            if HEAT.stars < C.seen_stars then
+                HEAT.call, HEAT.want, HEAT.why = tick + C.ticks_per_second, HEAT.stars + 1, "The police saw that deal."
+            end
+        elseif HEAT.call == 0 or HEAT.want < 1 or HEAT.call > tick + C.ticks_per_second then
             HEAT.call, HEAT.want, HEAT.why = tick + C.ticks_per_second, math.max(1, HEAT.call > 0 and HEAT.want or 0), "The police saw that deal."
         end
     elseif not HEAT.glance then      -- (once a sale; coming closer in time he may still see it)

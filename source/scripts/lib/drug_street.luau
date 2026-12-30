@@ -22,6 +22,9 @@ S.CONFIG = {
 	foot = 20,             -- metres: an officer on foot this close who looks your way saw it
 	car_near = 14,         -- metres: a police car this close with you in view saw it
 	car_far = 40,          -- metres: one further off only got curious (heat, no star)
+	-- an ordinary person who could have seen a sale (and may call the police: how likely is the heat's)
+	stander = 30,          -- metres
+	party = 4,             -- metres: who is this close at the start is part of the deal, not a witness
 }
 local C = S.CONFIG
 
@@ -199,6 +202,33 @@ function S.witness(px, py, pz)
 		return "saw", d, kind
 	end
 	return "curious", d, kind
+end
+
+-- Who stands with you when it changes hands: the customer, whoever sits in your car. Added to `list`.
+function S.party(px, py, list)
+	for h in people do
+		if not list[h] and valid(h) then
+			local x, y = at(h)
+			if x and (x - px) ^ 2 + (y - py) ^ 2 <= C.party ^ 2 then
+				list[h] = true
+			end
+		end
+	end
+end
+-- An ordinary person with you in view, not one of `list` and not your partner: metres, or nil.
+function S.stander(px, py, pz, list)
+	local best, mate = nil, q("PLAYER::_GET_PARTNER_PED", "->h")
+	for h, e in people do
+		if e.human and not e.cop and not list[h] and h ~= mate and valid(h) and not dead(h) then
+			local x, y, z = at(h)
+			local d = x and math.sqrt((x - px) ^ 2 + (y - py) ^ 2)
+			if d and d <= C.stander and math.abs(z - pz) < 8 and (best == nil or d < best)
+				and faces(h, x, y, px, py, S.on_foot(h) and 0 or -0.35) and clear(x, y, z, px, py, pz) then
+				best = d
+			end
+		end
+	end
+	return best
 end
 
 -- ---- Who comes over ---------------------------------------------------------------------

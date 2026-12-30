@@ -42,7 +42,9 @@ The changes were written with the help of Claude (AI).
   ones less, and people keep quiet where one of the game's gangs is strong. (`lib/drug_area.luau`)
 - Street deals near you use the gang that runs that area.
 - **Officers who see a sale react**: one star and extra heat if they saw it, a little heat if a
-  patrol car passes further off.
+  patrol car passes further off. Only an officer who can see you counts, not the game's own "police
+  aware of you".
+- **Someone calls the police on a sale only if a bystander could see it.** Heat still sets how likely.
 - While posted up, selling again on the same corner adds less heat, but heat also cools slower.
 - The heat bar is shown on screen only while you are posted up or have an order under way.
 
@@ -86,8 +88,8 @@ the quiet seconds after a sale, police calls by area, dealing carrying on after 
 your own car, the box on the left, and the Plug's first call.
 
 Not yet seen in the game: a robbery by a walk-up customer, a sale at a driver's window (a driver has
-pulled over and stopped), X to sell in your car, and the crooked cop past his introduction. These were
-only tested outside the game.
+pulled over and stopped), X to sell in your car, the rule that a sale needs a
+witness, and the crooked cop past his introduction. These were only tested outside the game.
 
 The changes were played inside a personal setup that also has other mods, with other buttons; this
 cleaned-up copy keeps sylvester's buttons and has not itself been run in the game.
