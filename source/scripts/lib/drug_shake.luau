@@ -18,8 +18,26 @@ return function(api)
 		from = 1.0, to = 2.8,     -- seconds into the clip in which the palms are measured (later the arms go down again)
 		pace = 1.2, near = 1.8, stop = 1.35, wait = 8.0,
 		slide = 0.35,             -- seconds in which the two are turned and set right
-		hand = 0xb35aba83, knuckle = 0xf60d682c,
+		hand = 0xb35aba83, knuckle = 0xf60d682c, head = 0x34c53e77,
+		taller = { -0.05, 0.17 },     -- metres he may be taller than she is for the clips made for a man and a woman
 	}
+	-- The greetings. C is the first one; each of the others has its own clips and its own place for him,
+	-- measured in the game: how far the palms were from meeting is read each time and the place
+	-- corrected by it (drops to nothing after a few), kept in the script's save ("shake_<id>") and told
+	-- to the other script that greets (event "drug_shake_at").
+	-- who: { you a man, him a man }. share: how often, against the others that fit the two.
+	-- gap: metres left between the two palms when the hands meet (fists: knuckles, not palms).
+	-- peak: the hands only touch for a moment: measured when both arms are furthest out.
+	-- (NIE: scripted@non_interactive_events@)
+	C.share = 55
+	C.id = "greet"
+	C.others = {
+		{ id = "bye", dict = 0x70156547, you = 0x2a83707a, him = 0x21395de6, len = 5.167, who = { true, true }, share = 0, gap = 0.02 },   -- not used: the two do not start face to face in it (your arm goes out to the side, seen 2026-12-30). NIE gang@goodbye_handshake@elaborate@2_male
+		{ id = "shake_mf", dict = 0x63fdca74, you = 0x615e042d, him = 0xe2c086f4, who = { true, false }, share = 50, gap = 0.02 },          -- NIE interaction@conversation_end@hand-shake@stand@1m_1f, action_ped_00 / _01
+		{ id = "bump_mf", dict = 0xee26d31e, you = 0x615e042d, him = 0xe2c086f4, who = { true, false }, share = 50, gap = 0.05, peak = true, key = "bump_mf2", ahead = 0.90, right = 0.05 },  -- NIE interaction@conversation_end@fist-bump@stand@1m_1f
+		{ id = "bump_fm", dict = 0x7f033cd2, you = 0x615e042d, him = 0xe2c086f4, who = { false, true }, share = 45, gap = 0.05, peak = true, key = "bump_fm2", ahead = 0.88, right = 0.05, total = 6.26, skip = 2.66 }, -- NIE interaction@conversation_end@fist-bump@stand@1f_1m
+	}
+	C.most_len = 6.5          -- seconds at most for a clip whose length is not known: it is over when the arms are down again
 	local H = { CONFIG = C }
 	local s = nil
 
@@ -63,9 +81,10 @@ return function(api)
 		end
 		return (ax + bx) / 2, (ay + by) / 2, (az + bz) / 2
 	end
-	local function play(h, clip)
+	local function play(h, dict, clip, phase)
 		local p = buffer.create(0x90)        -- (as lib\drug_pack.luau's play)
-		buffer.writeu32(p, 0x08, C.dict)
+		buffer.writef32(p, 0x10, phase or 0)      -- where in the clip it starts (0 to 1)
+		buffer.writeu32(p, 0x08, dict)
 		buffer.writeu32(p, 0x0C, clip)
 		buffer.writef32(p, 0x14, 1.0)
 		buffer.writef32(p, 0x18, 1.0)
@@ -75,18 +94,113 @@ return function(api)
 		buffer.writeu32(p, 0x38, 0)
 		return (pcall(N, "TASK::PLAY_ENTITY_SCRIPTED_ANIM", "h,buf->", h, p))
 	end
+	local function place(g, text)      -- "ahead|right|times measured"
+		local a, r, n = string.match(tostring(text), "^([%-%d%.]+)|([%-%d%.]+)|(%d+)$")
+		a, r, n = tonumber(a), tonumber(r), tonumber(n)
+		if a and r and n and n > (g.n or 0) then
+			g.ahead, g.right, g.n = math.clamp(a, 0.7, 2.2), math.clamp(r, -0.6, 0.6), n
+		end
+	end
+	-- Some clips begin with seconds of standing about: once the length of a clip and the moment the
+	-- first arm comes up are known, it starts just before that. "length|skip", saved as "skip_<id>".
+	local function cut(g, text)
+		local a, b = string.match(tostring(text), "^([%d%.]+)|([%d%.]+)$")
+		a, b = tonumber(a), tonumber(b)
+		if a and b and a > 1 and a < 30 and b < a * 0.7 then
+			g.total, g.skip = a, b
+		end
+	end
+	for _, g in C.others do
+		g.ahead, g.right, g.n = g.ahead or C.ahead, g.right or C.right, 0
+		g.key = g.key or g.id
+		if api.load then
+			local ok, t = pcall(api.load, "skip_" .. g.id)
+			if ok and t ~= nil then
+				cut(g, t)
+			end
+		end
+		if api.load then
+			local ok, t = pcall(api.load, "shake_" .. g.key)
+			if ok and t ~= nil then
+				place(g, t)
+			end
+		end
+	end
+	pcall(vise.events.on, "drug_shake_cut", function(text)
+		local id, rest = string.match(tostring(text), "^([%w_]+)|(.+)$")
+		for _, g in C.others do
+			if g.id == id then
+				cut(g, rest)
+				if api.save then
+					pcall(api.save, "skip_" .. g.id, rest)
+				end
+			end
+		end
+	end)
+	pcall(vise.events.on, "drug_shake_at", function(text)
+		local id, rest = string.match(tostring(text), "^([%w_]+)|(.+)$")
+		for _, g in C.others do
+			if g.id == id then
+				local n = g.n
+				place(g, rest)
+				if g.n ~= n and api.save then
+					pcall(api.save, "shake_" .. g.key, rest)
+				end
+			end
+		end
+	end)
+
 	function H.warm()
 		if C.on then
 			pcall(N, "STREAMING::REQUEST_ANIM_DICT", "u32->", C.dict)
+			for _, g in C.others do
+				pcall(N, "STREAMING::REQUEST_ANIM_DICT", "u32->", g.dict)
+			end
 		end
+	end
+	local function there(g)
+		local ok, v = pcall(N, "STREAMING::HAS_ANIM_DICT_LOADED", "u32->b", g.dict)
+		return ok and v == true
+	end
+	local function man(h)
+		local ok, v = pcall(N, "PED::IS_PED_MALE", "h->b", h)
+		return not ok or v ~= false
+	end
+	local function pick(you, him)
+		local a, b = man(you), man(him)
+		-- The first one fits everybody. Those for a man and a woman only fit when he is not much taller:
+		-- the hands go to a set height, and his would pass over hers (seen in the game 2026-12-29).
+		local list, sum, fits = { C }, C.share, true
+		if a ~= b then
+			local _, _, z1 = bone(a and you or him, C.head)
+			local _, _, z2 = bone(a and him or you, C.head)
+			if z1 and z2 then
+				fits = z1 - z2 >= C.taller[1] and z1 - z2 <= C.taller[2]
+				log(TAG .. string.format("he is %.2f m taller%s", z1 - z2, fits and "" or ": the usual one"))
+			end
+		end
+		for _, g in C.others do
+			if fits and g.who[1] == a and g.who[2] == b and g.share > 0 then
+				table.insert(list, g)
+				sum += g.share
+			end
+		end
+		local n = math.random() * sum
+		for _, g in list do
+			n -= g.share
+			if n <= 0 then
+				return g
+			end
+		end
+		return C
 	end
 	function H.start(you, him)
 		if not C.on or you == nil or him == nil then
 			return false
 		end
 		H.warm()
-		s = { you = you, him = him, t0 = now(), stage = "walk", sent = -10, rows = {} }
-		log(TAG .. "on")
+		s = { you = you, him = him, t0 = now(), stage = "walk", sent = -10, rows = {}, g = pick(you, him) }
+		log(TAG .. "on: " .. s.g.id)
 		return true
 	end
 	function H.stop()
@@ -95,8 +209,9 @@ return function(api)
 
 	-- The moment the palms stay together is the third of a second in which the gap between them
 	-- changes least, with both arms out. What gap is left then is how far off he was put.
-	local function learn(rows)
+	local function learn(rows, g)
 		local best, ea, er, gap = nil, 0, 0, 0
+		local up = nil
 		local line, last = {}, -1       -- for the log: his palm from yours, through the clip
 		for _, q in rows do
 			if q.t - last >= 0.2 then
@@ -105,9 +220,18 @@ return function(api)
 			end
 		end
 		log(TAG .. "through the clip " .. table.concat(line, " "))
-		for i = 1, #rows do
+		if g.peak then      -- the moment both arms are furthest out
+			local far = 0
+			for _, q in rows do
+				if q.out and q.far > far then
+					best, far, ea, er, gap = 0, q.far, q.a, q.r, q.t
+					up = q.z
+				end
+			end
+		end
+		for i = 1, g.peak and 0 or #rows do
 			local j, sa, sr, n = i, 0, 0, 0
-			while j <= #rows and rows[j].t - rows[i].t <= 0.33 and rows[j].out and rows[i].t >= C.from and rows[j].t <= C.to do
+			while j <= #rows and rows[j].t - rows[i].t <= 0.33 and rows[j].out and rows[i].t >= (g == C and C.from or 0.5) and (g ~= C or rows[j].t <= C.to) do
 				sa, sr, n = sa + rows[j].a, sr + rows[j].r, n + 1
 				j += 1
 			end
@@ -126,7 +250,26 @@ return function(api)
 			log(TAG .. "the palms could not be measured this time (" .. #rows .. " readings)")
 			return
 		end
-		log(TAG .. string.format("palms at %.2f s: off by %.2f m ahead, %.2f m to the right; he stood at %.2f / %.2f", gap, ea, er, C.ahead, C.right))
+		log(TAG .. string.format("palms at %.2f s: off by %.2f m ahead, %.2f m to the right; he stood at %.2f / %.2f", gap, ea, er, g.ahead, g.right))
+		if up then
+			log(TAG .. string.format("his hand is %.2f m higher", up))
+		end
+		if g == C then
+			return        -- (measured and settled)
+		end
+		ea, er = ea - g.gap, er
+		if math.abs(ea) > 0.9 or math.abs(er) > 0.6 then
+			log(TAG .. g.id .. ": too far off to go by")
+		elseif g.n < 6 and (math.abs(ea) > 0.04 or math.abs(er) > 0.04) then
+			local k = g.n == 0 and 1 or 0.6
+			local text = string.format("%.3f|%.3f|%d", g.ahead - ea * k, g.right - er * k, g.n + 1)
+			place(g, text)
+			log(TAG .. string.format("%s: next time he stands at %.2f / %.2f", g.id, g.ahead, g.right))
+			if api.save then
+				pcall(api.save, "shake_" .. g.key, text)
+			end
+			pcall(vise.events.emit, "drug_shake_at", g.id .. "|" .. text)
+		end
 	end
 
 	-- Every tick: nil while it runs, "done", or "failed" (the caller does it the old way).
@@ -144,9 +287,13 @@ return function(api)
 		end
 		local dx, dy = hx - x, hy - y
 		local d = math.sqrt(dx * dx + dy * dy)
+		local g = s.g
 		if s.stage == "walk" then
-			local ok, there = pcall(N, "STREAMING::HAS_ANIM_DICT_LOADED", "u32->b", C.dict)
-			local loaded = ok and there == true
+			local loaded = there(g)
+			if not loaded and g ~= C and t - s.t0 > 3 and there(C) then
+				log(TAG .. g.id .. " did not load: the usual one")
+				s.g, g, loaded = C, C, true
+			end
 			if s.best == nil or d < s.best - 0.05 then
 				s.best, s.moved = d, t
 			end
@@ -181,7 +328,7 @@ return function(api)
 				s.stage, s.t1 = "slide", t
 				s.f0, s.g0, s.d0 = math.atan2(-fx, fy), math.atan2(-gx, gy), { dx, dy }
 				-- your heading so that he, C.ahead before you and C.right to the side, is where he already is
-				s.f1 = math.atan2(-dx, dy) + math.atan2(C.right, C.ahead)
+				s.f1 = math.atan2(-dx, dy) + math.atan2(g.right, g.ahead)
 				return nil
 			elseif t - s.t0 > C.wait then
 				log(TAG .. string.format("not done: %s, he is %.1f m away; apart, each second:%s", loaded and "loaded" or "the clips did not load", d, s.way))
@@ -200,7 +347,7 @@ return function(api)
 				return a + ((b - a + math.pi) % (2 * math.pi) - math.pi) * k
 			end
 			local fx, fy = -math.sin(s.f1), math.cos(s.f1)
-			local tx, ty = fx * C.ahead + fy * C.right, fy * C.ahead - fx * C.right
+			local tx, ty = fx * g.ahead + fy * g.right, fy * g.ahead - fx * g.right
 			pcall(N, "ENTITY::SET_ENTITY_HEADING", "h,f32->", s.you, turned(s.f0, s.f1))
 			pcall(N, "ENTITY::SET_ENTITY_HEADING", "h,f32->", s.him, turned(s.g0, s.f1 + math.pi))
 			pcall(N, "ENTITY::SET_ENTITY_COORDS_NO_OFFSET", "h,v3,b,b,b->", s.him,
@@ -213,21 +360,36 @@ return function(api)
 			s.px, s.py, s.pt = x, y, t
 			if t - s.t1 >= C.slide and ((s.quiet or 0) >= 4 or t - s.t1 >= C.slide + C.settle) then
 				log(TAG .. string.format("set after %.2f s, you at %.2f m/s", t - s.t1, v or -1))
-				local a, b = play(s.you, C.you), play(s.him, C.him)
+				local skip = g.total and g.skip or 0
+				local ph = skip > 0 and skip / g.total or 0
+				local a, b = play(s.you, g.dict, g.you, ph), play(s.him, g.dict, g.him, ph)
 				log(TAG .. "clips: yours " .. (a and "played" or "refused") .. ", his " .. (b and "played" or "refused"))
 				if not (a and b) then
 					s = nil
 					return "failed"
 				end
-				s.stage, s.t2 = "play", t
+				s.stage, s.t2, s.skip = "play", t - skip, skip      -- (the times below are times in the clip)
 				s.axes, s.at = { fx, fy }, { x, y }
 			end
 			return nil
 		end
 		local e = t - s.t2
-		if e > 0.4 and e < C.len - 0.4 then
-			local ax, ay = palm(s.you)
-			local bx, by = palm(s.him)
+		if g ~= C and not s.len and e > s.skip + 0.5 then      -- how long is the clip, and did it start where it was told to?
+			local ok, ph = pcall(N, "ENTITY::GET_ENTITY_ANIM_CURRENT_TIME", "h,u32,u32->f32", s.you, g.dict, g.you)
+			if ok and type(ph) == "number" and ph > 0.02 and ph < 1 then
+				s.len = s.skip > 0 and g.total or e / ph
+				log(TAG .. string.format("%s: %.2f through at %.2f s", g.id, ph, e))
+				if s.skip > 0 and math.abs(ph * g.total - e) > 0.4 then      -- it began at the start after all
+					s.t2, e = s.t2 + e - ph * g.total, ph * g.total
+				end
+			else
+				s.len = 0
+				log(TAG .. g.id .. ": no telling how far it is: " .. tostring(ph))
+			end
+		end
+		if e > s.skip + 0.4 and e < (g.len or C.most_len) - 0.4 then
+			local ax, ay, az = palm(s.you)
+			local bx, by, bz = palm(s.him)
 			if ax and bx then
 				local fx, fy = s.axes[1], s.axes[2]
 				local gx, gy = bx - ax, by - ay
@@ -244,22 +406,38 @@ return function(api)
 						ux and math.deg(math.atan2(ux * fy - uy * fx, ux * fx + uy * fy)) or 999, vx and math.deg(math.atan2(-vx * fy + vy * fx, -vx * fx - vy * fy)) or 999))
 				end
 				local out = reach_you > 0.2 and reach_him > 0.2
-				s.any = s.any or (out and e > 1.2)
-				table.insert(s.rows, { t = e, a = gx * fx + gy * fy, r = gx * fy - gy * fx, out = out })
+				if not s.first and (reach_you > 0.14 or reach_him > 0.2) then
+					s.first = e
+				end
+				s.any = s.any or (out and e > (g == C and 1.2 or 0.5))
+				s.up = (out or s.up == nil) and e or s.up
+				table.insert(s.rows, { t = e, a = gx * fx + gy * fy, r = gx * fy - gy * fx, out = out, far = reach_you + reach_him, z = bz - az })
 			end
 		end
-		if e > 1.9 and not s.any and not s.again and d <= 2.2 then      -- no arm came up: once more from the start
+		if e > s.skip + 1.9 and g.len and not s.any and not s.again and d <= 2.2 then      -- no arm came up: once more from the start
 			log(TAG .. "the clips did not show, once more")
-			s = { you = s.you, him = s.him, t0 = t, stage = "walk", sent = -10, rows = {}, again = true }
+			s = { you = s.you, him = s.him, t0 = t, stage = "walk", sent = -10, rows = {}, again = true, g = g }
 			return nil
 		end
-		if e >= C.len - 0.15 then
+		if e >= (g.len or C.most_len) - 0.15 or (not g.len and s.any and e > s.skip + 1.8 and e - s.up > 0.8) then
 			local rows, path = s.rows, s.path or {}
+			if s.len and s.len > 1 and s.first and s.skip == 0 and not g.total and s.first > 1.0 then
+				local text = string.format("%.2f|%.2f", s.len, s.first - 0.5)
+				cut(g, text)
+				log(TAG .. g.id .. ": the first arm comes up at " .. string.format("%.1f", s.first) .. " s: from now on it starts just before that")
+				if api.save then
+					pcall(api.save, "skip_" .. g.id, text)
+				end
+				pcall(vise.events.emit, "drug_shake_cut", g.id .. "|" .. text)
+			end
 			s = nil
 			for i = 1, #path, 5 do
 				log(TAG .. "path " .. table.concat(path, " | ", i, math.min(#path, i + 4)))
 			end
-			pcall(learn, rows)
+			if not g.len then
+				log(TAG .. string.format("%s: over after %.1f s", g.id, e))
+			end
+			pcall(learn, rows, g)
 			return "done"
 		end
 		return nil

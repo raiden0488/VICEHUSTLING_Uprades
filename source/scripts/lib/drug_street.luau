@@ -17,6 +17,7 @@ S.CONFIG = {
 	shy = 28,              -- metres: with an officer in sight this close nobody comes over
 	stop = 2.0,            -- metres from you he stops
 	walk = 1.0,            -- 1 = a walk
+	grace = 5,             -- seconds after the hand-over in which he takes no notice of you and goes back to his own things
 	-- the police at a sale
 	foot = 20,             -- metres: an officer on foot this close who looks your way saw it
 	car_near = 14,         -- metres: a police car this close with you in view saw it
@@ -130,6 +131,9 @@ end
 function S.clear()
 	people = {}
 end
+function S.people()      -- handle -> { t, cop, human } (for lib\drug_driveup.luau)
+	return people
+end
 
 local function dead(h)
 	return yes(q("ENTITY::IS_ENTITY_DEAD", "h->b", h))
@@ -204,11 +208,16 @@ local function calm_and_well(h, me)
 		and not yes(q("PED::IS_PED_IN_COMBAT", "h,h->b", h, me))
 end
 S.well = calm_and_well
+-- Which building he is in: 0 = outdoors, nil = the game does not say.
+function S.inside(h)
+	local i = q("INTERIOR::GET_INTERIOR_FROM_ENTITY", "h->i32", h)
+	return type(i) == "number" and i or nil
+end
 -- One of the people around is asked. Gives { h, x, y, z, d, male, model } when they want
 -- something; false when they said no; nil when there was nobody (left) to ask.
 function S.pick(me, px, py, pz, now)
 	local rel = q("PED::GET_PED_RELATIONSHIP_GROUP_HASH", "h->u32", me)
-	local list = {}
+	local list, room = {}, S.inside(me)
 	for h, t in asked do
 		if now - t > C.again * TPS or now < t then
 			asked[h] = nil
@@ -227,6 +236,7 @@ function S.pick(me, px, py, pz, now)
 		local e = table.remove(list, math.random(#list))
 		local r = q("PED::GET_PED_RELATIONSHIP_GROUP_HASH", "h->u32", e.h)
 		if q("ENTITY::IS_ENTITY_A_MISSION_ENTITY", "h->b", e.h) == false and (rel == nil or r ~= rel) and calm_and_well(e.h, me)
+			and S.inside(e.h) == room      -- (behind a door that may be locked he could not get to you)
 			and clear(e.x, e.y, e.z, px, py, pz) then
 			asked[e.h] = now
 			if math.random(100) > C.want then
@@ -251,12 +261,65 @@ end
 function S.stand(h)
 	pcall(N, "TASK::TASK_STAND_STILL", "h,i32->", h, -1)
 end
-function S.release(h)      -- and goes his own way again
+-- And goes his own way again. For C.grace seconds he still takes no notice of you: people used to turn on you at
+-- once, for standing too close to them. Not when you hurt him, aim at him or shoot: then he may react right away.
+local easy = {}          -- handle -> { t = ticks left, x, y }
+local function let_go(h)
+	if valid(h) then
+		pcall(N, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", h, false)
+	end
+end
+function S.release(h, now)
 	if valid(h) then
 		pcall(N, "PED::SET_PED_KEEP_TASK", "h,b->", h, false)
 		pcall(N, "TASK::CLEAR_PED_TASKS", "h->", h)
-		pcall(N, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", h, false)
+		if now or C.grace <= 0 then
+			easy[h] = nil
+			let_go(h)
+		else
+			local x, y = at(h)
+			easy[h] = { t = C.grace * TPS, x = x, y = y }
+		end
 	end
+end
+function S.ease_step()      -- every tick
+	if next(easy) == nil then
+		return
+	end
+	pcall(N, "EVENT::SUPPRESS_AGITATION_EVENTS_NEXT_FRAME", "->")      -- nobody minds you standing close or looking
+	local me = S.me()
+	for h, e in easy do
+		e.t -= 1
+		local why = nil
+		if not valid(h) then
+			easy[h] = nil
+		elseif e.t <= 0 then
+			why = "over"
+		elseif not e.sent and e.t <= (C.grace - 1.5) * TPS then      -- still standing there: off he goes
+			e.sent = true
+			local x, y = at(h)
+			if x and e.x and (x - e.x) ^ 2 + (y - e.y) ^ 2 < 0.5 ^ 2 then
+				local ok = pcall(N, "TASK::TASK_WANDER_STANDARD", "h,f32,i32->", h, 10.0, 10)
+				vise.log("drug_street: he still stood there: sent on his way (" .. tostring(ok) .. ")")
+			end
+		elseif e.t % 5 == 0 and me ~= nil and (yes(q("ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY", "h,h,b,b->b", h, me, true, true))
+			or yes(q("PLAYER::IS_PLAYER_FREE_AIMING_AT_ENTITY", "i32,h->b", 0, h)) or yes(q("PED::IS_PED_SHOOTING", "h->b", me))) then
+			why = "cut short, you threatened him or fired"
+		end
+		if why then
+			easy[h] = nil
+			let_go(h)
+			local x, y = at(h)
+			vise.log(string.format("drug_street: grace time %s: he went %.1f m, fighting you: %s", why,
+				x and e.x and math.sqrt((x - e.x) ^ 2 + (y - e.y) ^ 2) or -1, tostring(me ~= nil and yes(q("PED::IS_PED_IN_COMBAT", "h,h->b", h, me)))))
+		end
+	end
+end
+function S.ease_off()      -- the script unloads
+	for h in easy do
+		let_go(h)
+	end
+	easy = {}
 end
 
 -- ---- "Sell" while you are locked on to him ------------------------------------------------

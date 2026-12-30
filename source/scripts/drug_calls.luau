@@ -162,8 +162,11 @@ local function text_send(c)
 	if row ~= nil then
 		kept = q("VISE::_SMS_SEND", "u32,buf,i32,u32->u32", id, cstr(words), 0, 0)
 	end
-	local ok, shown = pcall(N, "VISE::_PHONE_NOTIFY", "u32,buf,buf,buf,u32,u64,u32->u32",
+	local ok, shown = pcall(vise.events.emit, "drug_box_note", c.who .. "|" .. words)      -- FORK CHANGE: the box on the left first
+	if not (ok and type(shown) == "number" and shown > 0) then
+		ok, shown = pcall(N, "VISE::_PHONE_NOTIFY", "u32,buf,buf,buf,u32,u64,u32->u32",
 		id, cstr(c.who), cstr(c.who), cstr(words), 1, picture(c.pic) or 0, 8000)
+	end
 	local up = ok and type(shown) == "number" and shown > 0
 	log("text from " .. c.who .. ": " .. (up and "shown" or "not shown (" .. tostring(shown) .. ")")
 		.. (kept ~= nil and ", kept in Messages: " .. tostring(kept) or ""))
@@ -225,6 +228,23 @@ local function card_face(pic)
 	local file = FACE[pic or ""]
 	return file ~= nil and Draw.picture(file, "vh_" .. (string.gsub(file, "%W", "_"))) or Draw.picture("drug_call_phone.png", "vh_call_phone")
 end
+-- FORK CHANGE: first choice: drug_ui.luau's own box on the left (lib\drug_callbox.luau). True when it listens.
+local function left_say(text)
+	local ok, heard = pcall(vise.events.emit, "drug_call_box", text)
+	return ok and type(heard) == "number" and heard > 0
+end
+local function left_step(dt)
+	if not card.on then
+		left_say("")
+		card = nil
+		return
+	end
+	card.t = (card.t or 0) - dt
+	if card.t <= 0 or card.line ~= card.told then
+		card.t, card.told = 0.5, card.line
+		left_say(card.icon == "btn_b" and "talk|" .. card.name .. "|" .. card.line or "ring|" .. card.name)
+	end
+end
 local function card_draw(dt)
 	card.a = math.clamp(card.a + (card.on and dt or -dt) / CARD.fade, 0, 1)
 	if card.a <= 0 and not card.on then
@@ -244,6 +264,9 @@ local function card_draw(dt)
 	Draw.set_alpha(1)
 end
 local function card_frame(dt)
+	if card ~= nil and card.left then      -- FORK CHANGE
+		return left_step(dt)
+	end
 	if card_bad or (card == nil and cur == nil and #queue == 0) then
 		return
 	end
@@ -356,6 +379,10 @@ end
 local function start(c)
 	cur = c
 	c.stage, c.t, c.next_ring = "ring", 0, 0.8        -- (the ringtone gets a moment to load)
+	if left_say("ring|" .. c.who) then      -- FORK CHANGE
+		card = { name = c.who, line = "Incoming Call...", icon = "btn_dpad_up", on = true, left = true }
+		return log("ringing: " .. c.who .. " (the box on the left)")
+	end
 	local ready, yes = pcall(card_ready)
 	if ready and yes then
 		card = { name = c.who, line = "Incoming Call...", icon = "btn_dpad_up", face = card_face(c.pic), a = 0, on = true }
@@ -547,6 +574,9 @@ end)
 pcall(vise.on_unload, function(reason)
 	if reason == "shutdown" then
 		return
+	end
+	if card ~= nil and card.left then
+		left_say("")
 	end
 	card = nil
 	if cur ~= nil then

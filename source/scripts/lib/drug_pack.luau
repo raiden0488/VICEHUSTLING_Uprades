@@ -1411,7 +1411,7 @@ return function(api)
 	-- Set 189z21 ("also after a deal in a car they should leave with the product in hand"): a sale
 	-- through the car window has no hand-over clips; what he bought is put in his hand as he sits
 	-- there, he gets out and walks off with it, and it goes after `drop` seconds like any other.
-	function P.car(drug, grams, px, py, pz)
+	function P.car(drug, grams, px, py, pz, who)      -- FORK CHANGE: who: him, when it is known
 		if not CONFIG.on then
 			return false
 		end
@@ -1423,7 +1423,7 @@ return function(api)
 		-- flat in his palm, where nothing of a small bag shows; now it is fitted to his fingers like
 		-- any other (the old grip, pinched at the fingertips, if he cannot be found)
 		local okm, me = pcall(N, "PLAYER::PLAYER_PED_ID", "->h")
-		local him = seated(okm and me or nil, px, py, pz)
+		local him = who or seated(okm and me or nil, px, py, pz)
 		hold(CONFIG.slot, true, model, false, him)
 		log(TAG .. (him and "car deal: the customer was found in the seat" or "car deal: the customer was not found in the seat: the old grip"))
 		held = { t0 = now() }

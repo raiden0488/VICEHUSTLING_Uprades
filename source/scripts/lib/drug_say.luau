@@ -52,6 +52,9 @@ local RULES = {
 	{ "^Someone called the police", "box" }, { "^Someone you offered a sample to called", "box", "Someone you offered a sample to called the police." },
 	{ "^Set%-up! Rival dealers have guns", "box", "Set-up! Stand still to hand it over, or fight." },
 	{ "^Set%-up! ", "box", "Set-up! Kill them or get out." },
+	{ "^(.-) got away with (.*)%.$", "box", "%1 took %2. Put them down and stand over them to get it back." },      -- (lib\drug_stickup.luau)
+	{ "^(.-) found nothing on you%.$", "pop", "%1 found nothing on you" }, { "^(.-) backs down and runs%.$", "pop", "%1 backed down" },
+	{ "^(.-) lets you go%.$", "pop", "%1 let you go" },
 	{ "^(.-) pulls a gun", "box", "Stick-up! Stand still to give it up, or fight." },
 	{ "guards open fire on you", "box" }, { "^(.-) .*shooting at you!", "box" },
 	{ "^(.-) robbed you: all your drugs .*they shoot", "box", "%1 robbed you. Put them down and loot one to get it back." },
@@ -156,7 +159,7 @@ local RULES = {
 	{ "^(.-) paid (%$%d+) for .*Your wallet is full: (%$%d+)", "pop", "+%2. Wallet full, %3 put aside" },
 	{ "^(.-) paid (%$%d+) for ", "pop", "+%2 from %1" },
 	{ "^(.-) is coming over for (.-)%.$", "drop" }, { "^(.-) is coming over to your car", "drop" }, { "^(.-) got in%.$", "drop" },
-	{ "^Order taken: bring (.-) to (.-)%.", "pop", "Order: %1 to %2" },
+	{ "^Order taken: bring (.-) to (.-)%.", "box", "Order taken: %1. Follow the $ on your map to %2, then lock on to them to sell." },      -- FORK CHANGE: was a pop-up, easily missed
 	{ "^(.-) is waiting: (.-)%. It's on your map", "pop", "Order waiting: %1" },
 	{ "^You left (.-) behind", "pop", "You left %1 behind" },
 	{ "^(.-) changed their mind and left", "pop", "%1 changed their mind" }, { "^(.-) could not get to you and left", "pop", "%1 couldn't get to you" },
@@ -490,7 +493,15 @@ local function cstr(text)
 	return b
 end
 local SHOW = {}
+-- First choice for news and texts: drug_ui.luau's own box on the left (lib\drug_callbox.luau). True when it listens.
+local function left(who, words)
+	local ok, heard = pcall(vise.events.emit, "drug_box_note", who .. "|" .. words)
+	return ok and type(heard) == "number" and heard > 0
+end
 function SHOW.pop(m)
+	if left("", m[2]) then
+		return true, 0.3
+	end
 	local ok, id, why = pcall(vise.gameui.notice, C.pop_kind, "", m[2], nil, math.clamp(2.5 + #m[2] / 14, 3, 7))
 	if ok and type(id) == "number" then
 		return true, C.pop_gap
@@ -513,8 +524,11 @@ end
 function SHOW.text(m)
 	local who, words = m[3], string.sub(m[2], 1, 240)
 	local id = contacts[who] or vise.joaat(who)
-	local ok, shown = pcall(vise.native.call, "VISE::_PHONE_NOTIFY", "u32,buf,buf,buf,u32,u64,u32->u32",
+	local ok, shown = true, left(who, words) and 1 or 0
+	if shown == 0 then
+		ok, shown = pcall(vise.native.call, "VISE::_PHONE_NOTIFY", "u32,buf,buf,buf,u32,u64,u32->u32",
 		id, cstr(who), cstr(who), cstr(words), 1, 0, C.text_ms)
+	end
 	if not (ok and type(shown) == "number" and shown > 0) then
 		return false, 0, shown
 	end

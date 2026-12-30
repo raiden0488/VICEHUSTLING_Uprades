@@ -669,6 +669,16 @@ do
     end
 end
 set_scale(tonumber(CONFIG.scale) or 2, CONFIG.x, CONFIG.y)
+-- FORK CHANGE: calls and texts in a box of the mod's own on the left (lib\drug_callbox.luau), not the game's small card
+do
+    local ok, m = pcall(require, "drug_callbox")
+    local there, on = pcall(vise.ui.available)
+    if ok and type(m) == "table" and there and on then
+        CONFIG.BOX = m.init({ R = R, T = T, scale = set_scale, was = function() return S, OX, OY end, viewport = vise.ui.viewport_size })
+    else
+        vise.log(TAG .. "calls and texts stay on the game's card: " .. tostring(ok and (on and "" or "no overlay") or m))
+    end
+end
 local COMPASS = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" }
 local NAMES = { "Weed", "Cocaine", "Acid", "Crystal", "MDMA", "Shrooms", "Percocets", "Purple Drank", "THC Vapes",
     "Steroids", "Crack" }   -- the ninth, THC Vapes, is counted in vapes, not grams
@@ -1161,7 +1171,30 @@ end
 
 -- The card under the stash: a customer's text, or the order under way.
 -- The keys, or the controller's buttons once the menu has seen one used.
+-- Which orders ring and which are texts: by the words, so the same order is always the same (set 119).
+local function rings()
+    local key, sum = o_who .. "|" .. o_line, 0
+    for i = 1, #key do
+        sum += string.byte(key, i)
+    end
+    return (CONFIG.calls or 0) > 0 and sum % CONFIG.calls == 0
+end
 local function build_card()
+    if CONFIG.BOX then      -- FORK CHANGE
+        if offer_on then
+            CONFIG.BOX.order(o_who, rings(), o_line, o_what, o_where, pad and { "TAKE", P("A"), "LATER", P("LB+X"), "IGNORE", P("LB+B") }
+                or { "TAKE", "Y", "LATER", "H", "IGNORE", "N" })
+        else
+            CONFIG.BOX.order(nil)
+        end
+        -- he sits in your car: what to press (the game's own prompt is made but does not show in a car)
+        if job_on and job_there == 5 and not job_paying then
+            CONFIG.BOX.ride(OBJ.who, string.gsub(j_what, " for .*$", "") .. ", " .. j_price, pad and { "SELL", P("X"), "OR", P("LB+A"), "CANCEL", P("LB+B") }
+                or { "SELL", "Y", "CANCEL", "N" })
+        else
+            CONFIG.BOX.ride(nil)
+        end
+    end
     local yes, no = pad and P("LB+A") or "Y", pad and P("LB+B") or "N"
     local take = pad and P("A") or "Y"      -- set 238: a text is taken with A alone
     chip = pad and P("MENU  LB+Right") or "MENU  O"
@@ -1237,6 +1270,13 @@ end
 -- The next message in the line goes up when the box is free; one that others wait behind
 -- stays for three seconds at least.
 local function tips()
+    if CONFIG.BOX then      -- FORK CHANGE: these too in the box on the left
+        while line_n > 0 do
+            CONFIG.BOX.note("", table.remove(line, 1))
+            line_n -= 1
+        end
+        return
+    end
     tip_age += 1
     if tip_id ~= nil and tip_age >= tip_for then
         tip_id = nil
@@ -1268,6 +1308,13 @@ end
 local function war_in()
     local who, words = string.match(war_text or "", "^W|([^|]*)|(.*)$")
     war_text = nil
+    if who ~= nil and CONFIG.BOX then      -- FORK CHANGE
+        CONFIG.BOX.note(who, words)
+        if CONFIG.text_sound and type(vise.audio) == "table" then
+            pcall(vise.audio.play, "drug_sounds/text.wav")
+        end
+        return
+    end
     if who ~= nil and native and notice("card", who, words, 14) ~= nil and CONFIG.text_sound and type(vise.audio) == "table" then
         pcall(vise.audio.play, "drug_sounds/text.wav")
     end
@@ -1300,6 +1347,8 @@ local function objective()
             text = "Get out and walk up to " .. OBJ.who
         elseif job_there == 3 then
             text = OBJ.who .. " is coming over to your car"
+        elseif pad and job_there == 5 then      -- FORK CHANGE: drug_dropoff.luau shows the game's prompt for it
+            text = P("Press X to sell to") .. " " .. OBJ.who
         elseif pad and (job_there == 4 or job_there == 5) then
             text = P("Hold LT") .. (job_there == 4 and " on " .. OBJ.who or "") .. P(" and press Y to sell")
         else
@@ -1446,7 +1495,7 @@ local function ask_step()
     -- Set 189z11: on the keyboard too. There the prompt's own key answers, held for
     -- CONFIG.order_hold seconds from a fresh press (a tap is sprinting, jumping or reloading:
     -- VODKA gives those keys to the same buttons), and Y / H / N answer at once as before.
-    local want = CONFIG.order_prompts == true and offer_on and not ASK.list and ASK.bad < 3
+    local want = CONFIG.BOX == nil and CONFIG.order_prompts == true and offer_on and not ASK.list and ASK.bad < 3
     if want and (tick % 15 == 1 or #ASK.ids == 0) then
         ask_phone()
     end
@@ -1509,6 +1558,12 @@ local function text_in()
     OBJ.ch = nil
     o_card = false
     OBJ.quiet = false
+    if CONFIG.BOX then      -- FORK CHANGE: the box on the left has it (build_card); here only the tone
+        if key ~= "" and CONFIG.text_sound and type(vise.audio) == "table" then
+            pcall(vise.audio.play, rings() and "drug_sounds/call.wav" or "drug_sounds/text.wav")
+        end
+        return
+    end
     if key ~= "" and native then
         -- set 119: some orders are calls. There are no voices: the phone rings and the card says
         -- who is calling, with their words under it. Which ones: by the words, so the same order
@@ -1682,7 +1737,13 @@ local function draw_bottom(x, y)
     -- Set 126 ("sometimes i see the old ui"): it showed for a third of a second each time an order
     -- began (until the objective line was up), and for a whole text when the game gave no card
     -- at the first try. Now only when the game's notices are gone, or the line was refused twice.
-    if c1 ~= "" and not (CONFIG.order_native and (offer_on and (o_card or native) or not offer_on and OBJ.miss < 2)) then
+    if CONFIG.BOX then      -- FORK CHANGE
+        local h = CONFIG.BOX.draw(OX + x * S, OY + y * S, bar, c_right)
+        if h > 0 then
+            y += h / S + 6
+        end
+    end
+    if c1 ~= "" and not (CONFIG.BOX and offer_on) and not (CONFIG.order_native and (offer_on and (o_card or native) or not offer_on and OBJ.miss < 2)) then
         local w = math.max(440, 72 + (#c1 + #c_right) * CW)
         w = math.max(w, 52 + #c2 * CW)
         card(x, y, w, 76)
@@ -2398,6 +2459,9 @@ vise.on_tick(function()
     CONFIG.sv_step()      -- set 220: one waiting save a tick
     tick += 1
     pcall(tags_step)
+    if CONFIG.BOX then
+        CONFIG.BOX.step(1 / TPS, pad)
+    end
     -- Say this file is here, where the menu goes and how big it is to be ("ask|x|y|scale");
     -- at first, also ask for everything.
     if tick % 60 == 1 then
@@ -2435,12 +2499,14 @@ vise.on_tick(function()
         end
     end
     ask_step()
-    if offer_on and not o_card and (not OBJ.quiet or ASK.bad >= 3) and native and tick % 60 == 7 then
+    if CONFIG.BOX == nil and offer_on and not o_card and (not OBJ.quiet or ASK.bad >= 3) and native and tick % 60 == 7 then
         said = ""      -- the game gave no card for this text: asked again
         changed = true
     end
     if changed then
         text_in()
+        war_in()
+    elseif war_text ~= nil and CONFIG.BOX then      -- FORK CHANGE: at once
         war_in()
     end
     war_step()
@@ -2448,7 +2514,7 @@ vise.on_tick(function()
         answer()
     end
     if TU.SAY then      -- FORK CHANGE
-        TU.SAY.step(1 / TPS, native)
+        TU.SAY.step(1 / TPS, native or CONFIG.BOX ~= nil)
     end
     if line_n > 0 or tip_id ~= nil then
         tips()

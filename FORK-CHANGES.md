@@ -19,11 +19,28 @@ The changes were written with the help of Claude (AI).
 - **A handshake for sales on foot and samples**, with the game's own two-person greeting. If it
   cannot be played, your hand-over with items is used. (`lib/drug_shake.luau`)
 - **People who refuse a sample say so out loud**, in the game's own voices. (`lib/drug_voice.luau`)
-- Officers are never offered a sample, and the offer shows from 4 m instead of 10 m.
+- Officers are never offered a sample, and the offer shows from 2.5 m instead of 10 m.
 - Gang street deals are set up in alleys and quiet corners, off the road and out of your sight.
+- **Customers say something as they reach you**, in the game's own voices. (`lib/drug_hail.luau`)
+- **A fist bump and a second handshake** sometimes replace the first one, when you and the customer
+  are a man and a woman of about the same height.
+- **Drivers pull over too.** While you are posted up beside a road, a passing driver may stop, wind
+  the windows down and buy through the window. (`lib/drug_driveup.luau`)
+- **Now and then a walk-up customer robs you.** Stand still and he takes what he came for and some
+  cash, put a gun on him and he may back down, or fight. Catch him within 3 minutes and you get it
+  back. Strangers, night and poor areas make it likelier; the most is 15 in 100. (`lib/drug_stickup.luau`)
+- For 5 seconds after a sale the customer takes no notice of you, then walks on. Before, some turned
+  on you for standing close.
+- Small orders are texted while you are posted up too, not only big ones.
+- When a customer gets into your car, a box says what to press, X sells as well, and the bag goes
+  into the hand of the person in that seat.
+- Dealing and posting up carry on when a script is reloaded while the game runs.
 
 ## Police and heat
 
+- **Who calls the police after refusing a sample depends on the place.** Rich areas call more, rough
+  ones less, and people keep quiet where one of the game's gangs is strong. (`lib/drug_area.luau`)
+- Street deals near you use the gang that runs that area.
 - **Officers who see a sale react**: one star and extra heat if they saw it, a little heat if a
   patrol car passes further off.
 - While posted up, selling again on the same corner adds less heat, but heat also cools slower.
@@ -39,6 +56,9 @@ The changes were written with the help of Claude (AI).
 
 ## Fewer messages in the help box
 
+- **One box on the left**, under the heat bar, shows calls, customers' orders with their buttons,
+  texts and news. It replaces the game's small card, pop-ups and help box for this mod, because long
+  texts were cut off there. Without the file, those are used as before. (`lib/drug_callbox.luau`)
 - Each message is sorted into a pop-up, a text, a subtitle or the help box, and some tips show only
   once. All the rules are in one table. (`lib/drug_say.luau`)
 - Tutorial tips show when the TRAP app is open, without reminders in between.
@@ -61,10 +81,16 @@ The changes were written with the help of Claude (AI).
 
 ## What has been tested
 
-Seen working in the game: the handshake, the spoken refusals, and the Plug's first call. The
-rest was mostly tested outside the game only, the crooked cop above all: past his introduction, he has
-not been seen in play. The changes were played inside a personal setup that also has other mods; this
-cleaned-up copy has not itself been run in the game.
+Seen working in the game: the handshake, the spoken refusals, the lines customers say as they walk up,
+the quiet seconds after a sale, police calls by area, dealing carrying on after a reload, a sale in
+your own car, the box on the left, and the Plug's first call.
+
+Not yet seen in the game: a robbery by a walk-up customer, a sale at a driver's window (a driver has
+pulled over and stopped), X to sell in your car, and the crooked cop past his introduction. These were
+only tested outside the game.
+
+The changes were played inside a personal setup that also has other mods, with other buttons; this
+cleaned-up copy keeps sylvester's buttons and has not itself been run in the game.
 
 ## Trying it
 

@@ -127,8 +127,9 @@ local CONFIG = {
     -- the first after 12 s (was 4).
     post = { range = 0, fast = 3.5, max_g = 28, first = 12, gap_min = 25, gap_max = 90, from_min = 45, from_max = 75,
         line = 40, rob = 8, corner_range = 40, corner_gap = 0.5,
+        text_first = { 45, 90 }, text_gap = { 150, 300 },      -- FORK CHANGE: seconds, posted up, to the first text for an ordinary amount, and between two
         bust_wait = 60 },       -- set 203: seconds nobody walks up after you sold to an officer (he is arresting you)
-    sample_range = 4.0,          -- FORK CHANGE (was 10.0). metres: a passer-by you lock on to this close gets "Offer a sample"
+    sample_range = 2.5,          -- FORK CHANGE (was 10.0, then 4.0). metres: a passer-by you lock on to this close gets "Offer a sample"
     sample_join = 35,            -- of 100 offered a sample: take it and save your number (set 48: 35, was 25)
     sample_join_low = 70,        -- the same for vagrants and junkies
     sample_join_gang = 60,       -- and for gang members (model keys: KINDS below)
@@ -964,10 +965,17 @@ local function try_new_offer()
     -- Set 200: posted up, the small orders walk up to you. A text is for more than that, and
     -- none comes when your reputation or stash has nothing that big (they keep their turn).
     local over = post.on and CONFIG.post.max_g or nil
+    local small = false
     if over ~= nil and size_and_price(p.drug, p.c.loy, nil, over) == nil then
-        pending = nil
-        next_order = tick + 30 * TPS
-        return
+        -- FORK CHANGE: under $2,500 earned nobody asks for more than 7 g, so posted up no text ever came. Now one
+        -- comes for an ordinary amount, only not as often.
+        post.text = post.text or tick + math.random(CONFIG.post.text_first[1], CONFIG.post.text_first[2]) * TPS
+        if tick < post.text and not admin.now then
+            pending = nil
+            next_order = post.text
+            return
+        end
+        over, small = nil, true
     end
     local x, y, z = find_spot(p.c)
     if spot_ok then     -- set 113: alleys and quiet corners first (lib\drug_spot.luau)
@@ -997,6 +1005,9 @@ local function try_new_offer()
     end
     tries = 0
     dirty = true
+    if small then
+        post.text = tick + math.random(CONFIG.post.text_gap[1], CONFIG.post.text_gap[2]) * TPS
+    end
     vise.log(TAG .. "text from " .. offer.who .. " (loyalty " .. c.loy .. "): " .. offer.line)
 end
 
@@ -1028,6 +1039,9 @@ CONFIG.rob_of = CONFIG.RISK and CONFIG.RISK.rob or function(base) return base en
 local function risk_line()
     local f, safe = admin.job, job_safe or admin.job == "crew"
     local walk = job_o ~= nil and job_o.walk == true        -- set 200: a walk-up has its own odds, and no gang trap
+    -- FORK CHANGE: a real passer-by may rob you too (lib\drug_stickup.luau, in drug_dropoff.luau)
+    pcall(vise.events.emit, "drug_job_rob", tostring(f == "rob" and 100 or (safe or f == "gang" or not walk) and 0
+        or CONFIG.rob_of(CONFIG.post.rob, job_o)))
     vise.log(string.format("drug_dealer: RISK %d %d %d %d",
         f == "rob" and 100 or (safe or f == "gang") and 0 or CONFIG.rob_of(walk and CONFIG.post.rob or CONFIG.rob_chance, job_o),      -- (set 237: times the order's factor)
         f == "gang" and 100 or (safe or f == "rob" or walk) and 0 or CONFIG.gang_chance, CONFIG.gang_size, CONFIG.rob_cash))
@@ -1492,9 +1506,28 @@ function post.real()
         end
         return
     end
-    local e = st.pick(me, px, py, pz, tick)
+    local e = nil
+    if post.cars == nil then      -- somebody in a car this time? (lib\drug_driveup.luau)
+        local ok, m = pcall(require, "drug_driveup")
+        post.cars = ok and type(m) == "table" and m or false
+    end
+    if post.cars and post.cars.CONFIG.on then
+        if post.car_t == nil then
+            post.car_t = math.random(100) <= post.cars.CONFIG.share and tick + post.cars.CONFIG.look * TPS or 0
+        end
+        if tick < post.car_t then
+            e = post.cars.pick(st, st.people(), me, px, py, pz, tick)
+            if e == nil then
+                post.next = tick + 8
+                return
+            end
+        end
+    end
     if e == nil then
-        post.next = tick + 3 * TPS
+        e = st.pick(me, px, py, pz, tick)
+    end
+    if e == nil then
+        post.next, post.car_t = tick + 3 * TPS, nil
         if tick - (post.last or 0) > 45 * TPS then
             post.last = tick + 120 * TPS
             say("Not enough people around here. Find a busier spot.")
@@ -1502,6 +1535,7 @@ function post.real()
         return
     end
     post.last = math.max(post.last or 0, tick)
+    post.car_t = nil
     if e == false then          -- asked, and not interested
         post.next = tick + math.random(3, 9) * TPS
         return
@@ -1521,7 +1555,7 @@ function post.real()
     local k, price = size_and_price(d, 0, CONFIG.post.max_g)
     local o = { who = free[math.random(#free)], model = e.model, c = nil, drug = d, qty = SIZE_G[k], price = price, x = e.x, y = e.y, z = e.z,
         what = what_of(d, k), due = gm, walk = true, him = st.hex(e.h) }
-    vise.log(TAG .. string.format("post up: a passer-by (%s, model %s) comes over for %s, $%d, from %.0f m off; %d people around", o.who, e.model,
+    vise.log(TAG .. string.format("post up: a %s (%s, model %s) comes over for %s, $%d, from %.0f m off; %d people around", e.car and "driver" or "passer-by", o.who, e.model,
         o.what, price, e.d, st.crowd(px, py)))
     activate(o)
     if busy then
@@ -1626,6 +1660,7 @@ local function post_toggle()
         return
     end
     post.on, post.x, post.y, post.z = true, px, py, pz
+    post.text = nil      -- FORK CHANGE
     post.n, post.miss, post.corner, post.ask = 0, 0, false, 0
     post.next = tick + CONFIG.post.first * TPS
     if post.st == nil then      -- FORK CHANGE
@@ -2013,6 +2048,7 @@ local function calm_step()
     if next(calm) == nil then
         return
     end
+    pcall(N, "EVENT::SUPPRESS_AGITATION_EVENTS_NEXT_FRAME", "->")      -- FORK CHANGE: nor do they mind you standing close
     local out = buffer.create(16)      -- still locked on to them: still calm
     local ok, found = pcall(N, "PLAYER::GET_PLAYER_INTERACTION_TARGET_ENTITY", "i32,buf,i32,b->b", 0, out, 0, true)
     local still = ok and found == true and buffer.tostring(out) or nil
@@ -2651,6 +2687,41 @@ local function admin_step()
     end
 end
 
+-- FORK CHANGE: loaded anew while the game runs (an update of this script or one of its libs), dealing and
+-- posting up carry on by themselves; they used to end without a word. After a game restart both are off, as before.
+do
+    local hot = type(vise.hot) == "table" and vise.hot or nil
+    local ok, was = false, nil
+    if hot then
+        ok, was = pcall(hot.take)
+    end
+    local back = ok and type(was) == "table" and was.dealing == true and { post = was.post == true } or nil
+    if hot then
+        pcall(hot.keep, function()
+            return { dealing = dealing or back ~= nil, post = post.on or (back ~= nil and back.post) }
+        end)
+    end
+    function CONFIG.carry_on()
+        if back == nil or tick % 10 ~= 5 then
+            return
+        end
+        if tick > 30 * TPS then
+            vise.log(TAG .. "loaded anew: dealing not switched on again (no stash or no position for 30 s)")
+            back = nil
+        elseif have_stash and have_pos and line_ready then
+            local up = back.post
+            back = nil
+            vise.log(TAG .. "loaded anew: carrying on, dealing" .. (up and " and posted up" or ""))
+            if not dealing then
+                toggle_dealing()
+            end
+            if up and not post.on then
+                post_toggle()
+            end
+        end
+    end
+end
+
 vise.on_tick(function()
     CONFIG.sv_step()      -- set 220: one waiting save a tick
     if not CONFIG.enabled then
@@ -2668,6 +2739,7 @@ vise.on_tick(function()
         admin_step()
     end
     read_notes()
+    CONFIG.carry_on()     -- FORK CHANGE
     if tick % 15 == 1 then
         where()
         quiet_look()        -- set 190

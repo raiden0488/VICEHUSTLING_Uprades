@@ -148,7 +148,7 @@ local CONFIG = {
 	-- 0xED). On a gang's block a buyer turns up every `every` seconds, walks up to one of the men
 	-- posted there, they hand over (goods, then money) and he walks off. On a block of yours your
 	-- men sell the same way. Off the blocks, every `street` seconds, a street deal: a seller of
-	-- the nearest gang and his buyer meet near you, then both walk off.
+	-- the gang that runs the place and his buyer meet near you, then both walk off.
 	deals = {
 		on = true,
 		every = { 10, 26 },         -- seconds between two buyers on a block
@@ -2643,7 +2643,22 @@ local function deals_step()
 				near = b
 			end
 		end
-		if near == nil then
+		-- FORK CHANGE: the gang that runs this place in the game (lib\drug_area.luau); the nearest block's only without it
+		if DL.area == nil then
+			local ok, m = pcall(require, "drug_area")
+			DL.area = ok and type(m) == "table" and type(m.gang_number) == "function" and m or false
+			if not DL.area then
+				api.log(TAG .. "deals: scripts\\lib\\drug_area.luau did not load: " .. tostring(m))
+			end
+		end
+		local gang, why = near and near.gang, "nearest block"
+		if DL.area then
+			local g, w = DL.area.gang_number(RV.x, RV.y, CONFIG.rival.gangs)
+			if g then
+				gang, why = g, w
+			end
+		end
+		if gang == nil then
 			return
 		end
 		-- FORK CHANGE: a place a second is weighed until one is quiet enough (it was the first one, on a road or not)
@@ -2691,12 +2706,12 @@ local function deals_step()
 		DL.c = nil
 		sx, sy, sz = b.x, b.y, b.z
 		local face = math.random(0, 359)
-		local models = rv_gang(near).models
+		local models = rv_gang({ gang = gang }).models
 		api.log(string.format("%sCUST b 5 %.2f %.2f %.2f %d %s n 0", ASK, sx, sy, sz + 1, (360 - face) % 360, models[math.random(#models)]))
 		DL.s2 = { t = tick + 3 * TPS, till = tick + 60 * TPS, x = sx, y = sy, z = sz, face = face }
 		DL.slot[5] = tick + 150 * TPS
 		DL.next = tick + math.random(D.street[1], D.street[2]) * TPS
-		api.log(TAG .. string.format("deals: a street deal near you, a %s seller at %.0f %.0f, %s, %.0f m from you, out of sight", gname(near.gang), sx, sy, b.what, math.sqrt(far)))
+		api.log(TAG .. string.format("deals: a street deal near you, a %s seller (%s) at %.0f %.0f, %s, %.0f m from you, out of sight", gname(gang), why, sx, sy, b.what, math.sqrt(far)))
 	end
 end
 
