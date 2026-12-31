@@ -98,13 +98,13 @@ The changes were written with the help of Claude (AI).
 
 Seen working in the game: the handshake, the spoken refusals, the lines customers say as they walk up,
 the quiet seconds after a sale, police calls by area, dealing carrying on after a reload, a sale in
-your own car, the box on the left, and the Plug's first call.
+your own car, the box on the left, looting rival dealers for drugs, and the Plug's first call.
 
 Not yet seen in the game: a robbery by a walk-up customer, a sale at a driver's window (a driver has
 pulled over and stopped), X to sell in your car, the rule that a sale needs a
 witness, no samples for story characters, breaking down half
 and skimmed bricks, customers who look like the area, BuckMe's cut, looting
-rival dealers, and the crooked cop past his introduction. These were only tested outside the game.
+a walk-up robber, and the crooked cop past his introduction. These were only tested outside the game.
 
 The changes were played inside a personal setup that also has other mods, with other buttons; this
 cleaned-up copy keeps sylvester's buttons and has not itself been run in the game.
