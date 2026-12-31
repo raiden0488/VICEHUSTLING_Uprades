@@ -38,6 +38,7 @@ The changes were written with the help of Claude (AI).
   the game's files. (`lib/drug_rivals.luau`)
 - For 5 seconds after a sale the customer takes no notice of you, then walks on. Before, some turned
   on you for standing close.
+- When you run out while posted up, a message says so, once.
 - Small orders are texted while you are posted up too, not only big ones.
 - When a customer gets into your car, a box says what to press, X sells as well, and the bag goes
   into the hand of the person in that seat.
@@ -104,7 +105,7 @@ Not yet seen in the game: a robbery by a walk-up customer, a sale at a driver's 
 pulled over and stopped), X to sell in your car, the rule that a sale needs a
 witness, no samples for story characters, breaking down half
 and skimmed bricks, customers who look like the area, BuckMe's cut, looting
-a walk-up robber, and the crooked cop past his introduction. These were only tested outside the game.
+a walk-up robber, the message when you run out, and the crooked cop past his introduction. These were only tested outside the game.
 
 The changes were played inside a personal setup that also has other mods, with other buttons; this
 cleaned-up copy keeps sylvester's buttons and has not itself been run in the game.

@@ -346,6 +346,8 @@ local RULES = {
 	{ "^(.-) is not getting in", "box", "He's not getting in: walk up to him." }, { "^(.-) waits .-: get out and walk over", "box", "Get out and walk over to %1." },
 	{ "^Get out and walk up to", "box" }, { "^Not there yet: (.-) is (.-)%.$", "box", "%1 is %2." }, { "^(.-) is not with you yet", "box" }, { "^(.-) is still getting in", "box" },
 	{ "^Get out of the car: people", "box", "Get out of the car first." },
+	{ "^You're out: nobody comes", "box", "You're out. Nobody comes up to you till you have more." },      -- FORK CHANGE
+	{ "^All you have left is switched off", "box", "What you have left is switched off (STASH). Nobody comes up to you." },
 	{ "^Police close by: nobody", "box", "Nobody comes up to you with police in sight." },
 	{ "^Get your drugs back off the robbers", "box", "Get your drugs back off the robbers first." },
 	{ "^No sample to offer", "box", "No loose grams to offer." }, { "^Greet them first", "box", "Greet them first (Triangle / Y, or F)." },
