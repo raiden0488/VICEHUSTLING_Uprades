@@ -52,7 +52,7 @@ local RULES = {
 	{ "^Someone called the police", "box" }, { "^Someone you offered a sample to called", "box", "Someone you offered a sample to called the police." },
 	{ "^Set%-up! Rival dealers have guns", "box", "Set-up! Stand still to hand it over, or fight." },
 	{ "^Set%-up! ", "box", "Set-up! Kill them or get out." },
-	{ "^(.-) got away with (.*)%.$", "box", "%1 took %2. Put them down and stand over them to get it back." },      -- (lib\drug_stickup.luau)
+	{ "^(.-) got away with (.*)%.$", "box", "%1 took %2. Put them down and loot them to get it back." },      -- (lib\drug_stickup.luau)
 	{ "^(.-) found nothing on you%.$", "pop", "%1 found nothing on you" }, { "^(.-) backs down and runs%.$", "pop", "%1 backed down" },
 	{ "^(.-) lets you go%.$", "pop", "%1 let you go" },
 	{ "^(.-) pulls a gun", "box", "Stick-up! Stand still to give it up, or fight." },

@@ -31,8 +31,8 @@ The changes were written with the help of Claude (AI).
 - **Drivers pull over too.** While you are posted up beside a road, a passing driver may stop, wind
   the windows down and buy through the window. (`lib/drug_driveup.luau`)
 - **Now and then a walk-up customer robs you.** Stand still and he takes what he came for and some
-  cash, put a gun on him and he may back down, or fight. Catch him within 3 minutes and you get it
-  back. Strangers, night and poor areas make it likelier; the most is 15 in 100. (`lib/drug_stickup.luau`)
+  cash, put a gun on him and he may back down, or fight. Put him down within 3 minutes and loot him
+  to get it back. Strangers, night and poor areas make it likelier; the most is 15 in 100. (`lib/drug_stickup.luau`)
 - **Rival dealers from a set-up can be looted.** Most carry a small random amount of drugs, of the kinds
   common in that area, and it goes into your stash. The area lists come from player guides, not from
   the game's files. (`lib/drug_rivals.luau`)

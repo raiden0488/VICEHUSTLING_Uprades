@@ -1,7 +1,7 @@
 -- FORK ADDITION (not in sylvester's VICEHUSTLING): now and then a passer-by who walks up to you while you are posted
 -- up does not want to buy: he pulls a gun. Stand still and he takes what he came for and some of your cash; put
 -- a gun on him and he may back down; hurt him, or shoot, and he fights; walk off and he mostly lets you go.
--- Put him down soon after he robbed you and stand over him: you get it all back.
+-- Put him down soon after he robbed you and loot him the game's own way: you get it all back.
 -- Used by drug_dropoff.luau (street_step), the odds come from drug_orders.luau (risk_line, "drug_job_rob").
 -- The customers the helper plugin makes (texted orders) have the plugin's own stick-ups, as before.
 local N = vise.native.call
@@ -25,7 +25,7 @@ R.CONFIG = {
 	fight = 60,            -- seconds he fights at most
 	back = 180,            -- seconds in which you can take it back
 	lost = 220,            -- metres: further off he is gone
-	reach = 2.3,           -- metres from his body
+	reach = 2.3,           -- metres from his body (only where the game's looted mark says nothing: standing there does then)
 }
 local C = R.CONFIG
 local E = nil              -- from setup(): { street, say, cash, hex, ask, save }
@@ -223,6 +223,15 @@ local function give_back(t)
 	end
 end
 
+-- The game's mark that he has been looted: true, false, or nil (it does not say).
+local function looted(h)
+	local ok, v = pcall(N, "ENTITY::_IS_ENTITY_FULLY_LOOTED", "h,b->b", h, false)
+	if ok and (v == true or v == false) then
+		return v
+	end
+	return nil
+end
+
 -- Every tick of the script.
 function R.step(me)
 	if R.owed ~= nil then
@@ -259,8 +268,25 @@ function R.step(me)
 		return over("you are dead")
 	end
 	if r.phase == "gone" then
-		if down or (s > 2 and yes(q("PED::IS_PED_RAGDOLL", "h->b", h)) and d < C.reach) then
-			if d <= C.reach and E.street.on_foot(me) and (r.took.n > 0 or r.took.cash > 0) then
+		local got = looted(h)
+		if r.mark == nil then
+			r.mark = got == false          -- (read while he runs: up already = it cannot tell)
+		elseif got == nil then
+			r.mark = false
+		end
+		local some = r.took.n > 0 or r.took.cash > 0
+		if r.mark and got and d <= 15 then
+			if some then
+				give_back(r.took)
+				E.say("You took back what you carried.")
+			end
+			return over("you looted him")
+		elseif down or (s > 2 and yes(q("PED::IS_PED_RAGDOLL", "h->b", h)) and d < C.reach) then
+			if down and some and not r.told then
+				r.told = true
+				E.say("Down. Loot him (dead or knocked out) to take your drugs back.")
+			end
+			if not r.mark and d <= C.reach and E.street.on_foot(me) and some then
 				give_back(r.took)
 				E.say("You took back what you carried.")
 				return over("you took it back")
