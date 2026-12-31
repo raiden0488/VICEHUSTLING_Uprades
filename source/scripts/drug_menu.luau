@@ -536,6 +536,11 @@ local inbox = {}           -- the latest "drug_state" text of each kind, by its 
 local stash_note = nil
 local news = true
 
+pcall(vise.events.on, "drug_buckme_cut", function(text)       -- FORK CHANGE: "<percent>|<on 0/1>"
+	local n, on = string.match(tostring(text), "^(%d+)|(%d)")
+	inbox.cut = n and n .. "%   " .. (on == "1" and " ON" or "OFF") or nil
+	news = true
+end)
 pcall(vise.events.on, "drug_state", function(text)
 	if type(text) ~= "string" or #text < 2 then
 		return
@@ -1101,6 +1106,9 @@ local function page_orders(turf)
 	for name, price, can, word in string.gmatch(inbox.C or "", "|([^#@|:][^|:]*):(%d+):(%d):(%a+)") do
 		-- set 189v: imports are here too; their "2" rows are metres or minutes, as on SPOTS
 		row(AT.cash, name, can == "2" and price .. " m" or money(tonumber(price)), "p|" .. word, can == "0")
+		if word == "aside" and inbox.cut then       -- FORK CHANGE: the app's cut of what you send, on or off
+			row(AT.dot, "BuckMe's cut", inbox.cut, "d|cut")
+		end
 	end
 end
 

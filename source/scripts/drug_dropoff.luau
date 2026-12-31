@@ -41,6 +41,7 @@ local CONFIG = {
 	-- More of it, for trying out where the prompt shows: its type (the game's ePromptType, 0 to
 	-- 18; -1 leaves it), its priority (-1 leaves it), and 1 to tie it to the customer.
 	lock_options = "-1 -1 0",
+	buckme_cut = 10,             -- FORK CHANGE: percent BuckMe keeps of the cash you send it (switched on and off in the TRAP app)
 	ticks_per_second = 43,       -- roughly; it follows the game's frame rate
 	-- Set 65: undercover police. The hotter you are (drug_dealer.luau's heat), the more often a
 	-- customer is an officer: sell to one and the drugs are gone, no money, and the game's
@@ -254,6 +255,12 @@ local dirty = true               -- the screen scripts need telling
 pcall(vise.events.on, "drug_job", function(text)
 	job_note = text
 end)
+pcall(vise.events.on, "drug_job_model", function(text)      -- FORK CHANGE: he looks like the people there (drug_orders.luau)
+	local who, model = string.match(tostring(text), "^(.-)|(%x+)$")
+	if job ~= nil and job.who == who and #model == 16 and customer_asked < 0 then
+		job.model = model
+	end
+end)
 local walk_note = false          -- set 200: the order that comes next is a walk-up
 local taken = nil                  -- set 207: the officer who has your drugs: { him, who, name, qty, t0, down, told }
 local arrest = nil               -- set 203: the officer you sold to: { who, x, y, z, him, t0, tries, sent, on, chase }
@@ -297,7 +304,9 @@ pcall(vise.events.on, "drug_stash", function(text)
 	stash_text = text
 end)
 pcall(vise.events.on, "drug_cmd", function(text)
-	if type(text) == "string" and string.sub(text, 1, 2) == "d|" then
+	if text == "d|cut" then            -- FORK CHANGE: BuckMe's cut on or off
+		CONFIG.cut_flip()
+	elseif type(text) == "string" and string.sub(text, 1, 2) == "d|" then
 		want = string.sub(text, 3)
 	end
 end)
@@ -614,6 +623,21 @@ end)
 -- Menyoo's bank balance does); what was put aside then refills the wallet, and again, until
 -- all of it is in the bank. Key code 0xE8 from the plugin: moved; 0x07: not.
 local BANK = nil            -- { left = dollars still to move, moved, ask = { n, t } }
+-- FORK CHANGE: when this is on, BuckMe keeps
+-- CONFIG.buckme_cut percent of what you send. Off until you switch it on in the TRAP app (below "Cash to BuckMe"; "d|cut"), saved.
+local CUT = { on = select(2, pcall(CONFIG.sv_get, "buckme_cut")) == "on" }
+function CUT.of(n)
+	return CUT.on and math.floor(n * CONFIG.buckme_cut / 100 + 0.5) or 0
+end
+function CUT.tell()
+	pcall(vise.events.emit, "drug_buckme_cut", CONFIG.buckme_cut .. "|" .. (CUT.on and "1" or "0"))
+end
+function CONFIG.cut_flip()
+	CUT.on = not CUT.on
+	pcall(CONFIG.sv_set, "buckme_cut", CUT.on and "on" or "off")
+	say(CUT.on and "BuckMe keeps " .. CONFIG.buckme_cut .. "% of what you send now." or "BuckMe takes no cut now.")
+	CUT.tell()
+end
 pcall(vise.events.on, "drug_aside_bank", function()
 	if BANK ~= nil then
 		say("Sending to BuckMe: $" .. BANK.left .. " to go.")
@@ -624,8 +648,11 @@ pcall(vise.events.on, "drug_aside_bank", function()
 		if AS.n + cash <= 0 then
 			say("You have no cash to send.")
 		else
-			BANK = { left = AS.n + cash, moved = 0, direct = AS.n > 0 }
-			say("Sending $" .. AS.n + cash .. " to BuckMe.")
+			local all = AS.n + cash
+			local fee = CUT.of(all)      -- FORK CHANGE: what the app keeps is taken last, from what is left over
+			BANK = { left = all - fee, moved = 0, direct = AS.n > 0, all = all - fee, fee = fee }
+			say(fee > 0 and "Sending $" .. all .. " to BuckMe: the app keeps $" .. fee .. " (" .. CONFIG.buckme_cut .. "%)."
+				or "Sending $" .. all .. " to BuckMe.")
 		end
 	end
 end)
@@ -636,6 +663,41 @@ local function bank_done(text)
 	say(text)
 	BANK = nil
 	aside_busy(false)
+end
+-- FORK CHANGE: the app's cut of what did go in: from what is put aside, then from your wallet (the plugin's
+-- "INV P", as the Plug is paid). True while it waits for the wallet; nothing went in = no cut.
+function CUT.take(cash, ped)
+	local B = BANK
+	if B.due == nil then
+		B.due = B.moved >= B.all and B.fee or math.min(B.fee, math.floor(B.fee * B.moved / math.max(1, B.all) + 0.5))
+		B.kept = math.min(B.due, AS.n)
+		if B.kept > 0 then
+			AS.n -= B.kept
+			aside_save()
+		end
+	end
+	local rest = B.due - B.kept
+	if B.cut_ask ~= nil then
+		B.cut_ask.t += 1
+		if cash < B.cut_ask.before then
+			B.kept += math.min(rest, B.cut_ask.before - cash)
+		elseif B.cut_ask.t <= 6 then
+			return true
+		else
+			vise.log(TAG .. "BuckMe's cut: $" .. rest .. " was not taken from the wallet")
+		end
+		return false
+	end
+	if rest > 0 and cash > 0 then
+		B.cut_ask = { before = cash, t = 0 }
+		aside_busy(true)
+		vise.log(ASK .. "INV P 7c407083 " .. math.min(rest, cash) .. " " .. hex(ped) .. " 0 " .. cash)
+		return true
+	end
+	return false
+end
+function CUT.said()
+	return BANK.kept > 0 and "$" .. BANK.moved .. " sent to BuckMe. The app kept $" .. BANK.kept .. "." or "$" .. BANK.moved .. " sent to BuckMe."
 end
 pcall(vise.events.on, "drug_cash_hold", function()
 	AS.hold = tick + 130
@@ -652,6 +714,7 @@ local function aside_step()
 	if AS.told ~= AS.n or AS.toldc ~= AS.last or tick % 430 == 30 then
 		AS.told, AS.toldc = AS.n, AS.last
 		pcall(vise.events.emit, "drug_aside_now", AS.n .. "|" .. math.max(0, AS.last or 0))
+		CUT.tell()
 	end
 	local q = BANK and BANK.ask
 	if q ~= nil then
@@ -671,9 +734,11 @@ local function aside_step()
 			BANK.direct, BANK.ask = false, nil
 			aside_busy(false)
 			vise.log(TAG .. "BuckMe took nothing straight away: a wallet at a time")
+		elseif (no or q.t > 8) and BANK.moved > 0 then     -- FORK CHANGE: the cut first (of what went in), then it is said
+			BANK.ask, BANK.full = nil, true
+			aside_busy(false)
 		elseif no or q.t > 8 then
-			bank_done(BANK.moved > 0 and ("$" .. BANK.moved .. " went to BuckMe; the rest stays put aside: BuckMe took no more (it may be full).")
-				or "BuckMe did not take it: it needs a balance above $0 and room to spare (vise.log's buckme lines say which). Your cash stays put aside.")
+			bank_done("BuckMe did not take it: it needs a balance above $0 and room to spare (vise.log's buckme lines say which). Your cash stays put aside.")
 		else
 			return
 		end
@@ -710,8 +775,14 @@ local function aside_step()
 		AS.same += 1
 	end
 	if BANK ~= nil and BANK.ask == nil and w == nil then
-		if BANK.left <= 0 then
-			bank_done("$" .. BANK.moved .. " sent to BuckMe.")
+		if BANK.left <= 0 or BANK.full then
+			if BANK.due == nil and BANK.fee > 0 and (AS.same < 1 or pay ~= nil or tick < AS.hold) then
+				return      -- FORK CHANGE: the wallet stands still first
+			elseif CUT.take(cash, ped) then
+				return
+			end
+			bank_done(BANK.full and "$" .. BANK.moved .. " went to BuckMe; the rest stays with you: BuckMe took no more (it may be full)."
+				.. (BANK.kept > 0 and " The app kept $" .. BANK.kept .. "." or "") or CUT.said())
 		elseif BANK.direct and pay == nil then
 			-- set 115 ("it just adds 20000 cash and removes it then adds it again"): all that waits
 			-- goes into BuckMe in one go (drug-inv.asi 0.38), not through the $20,000 wallet
@@ -724,7 +795,8 @@ local function aside_step()
 			end
 			BANK.direct = false     -- nothing more waits: the wallet's cash next
 		elseif cash <= 0 and AS.n <= 0 then
-			bank_done("$" .. BANK.moved .. " sent to BuckMe.")
+			BANK.kept = 0
+			bank_done(CUT.said())
 		elseif cash > 0 and AS.same >= 1 and pay == nil and tick >= AS.hold then
 			local n = math.min(BANK.left, cash)
 			BANK.ask = { n = n, t = 0 }

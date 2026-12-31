@@ -502,6 +502,39 @@ local function say(text)
     pcall(vise.events.emit, "drug_state", "M|" .. text)
 end
 
+-- FORK CHANGE: the looks of a customer who has a
+-- spot come from the game's own people there (scripts\lib\drug_locals.luau); look() above is left for when nobody is
+-- known there. `near`: you are close, so the spot itself is asked. Not once he stands there, nor for a walk-up.
+function LOOKS.fit(o, near)
+    if o.fit or o.q or o.him ~= nil or not LOOKS.lo then
+        return false
+    end
+    local girl = string.find(LOOKS.girls, " " .. o.who .. " ", 1, true) ~= nil
+    local model, place
+    if near then
+        local ok, me = pcall(N, "PLAYER::PLAYER_PED_ID", "->h")
+        model, place = LOOKS.lo.live(o.who, girl, o.x, o.y, o.z, ok and me or nil)
+    else
+        model, place = LOOKS.lo.model(o.who, girl, o.x, o.y)
+    end
+    if model == nil then
+        return false
+    end
+    o.model, o.fit = model, true
+    vise.log(TAG .. "look: " .. o.who .. " is one of the people seen " .. (near and "at the spot, in " or "in ") .. place .. " (" .. model .. ")")
+    return true
+end
+
+do      -- FORK CHANGE: the people of each area
+    local ok, m = pcall(require, "drug_locals")
+    LOOKS.lo = ok and type(m) == "table" and type(m.init) == "function" and m or nil
+    if LOOKS.lo then
+        LOOKS.lo.init({ get = CONFIG.sv_get, set = CONFIG.sv_set, tps = TPS, log = function(t) vise.log(TAG .. t) end })
+    else
+        vise.log(TAG .. "scripts\\lib\\drug_locals.luau did not load: " .. tostring(m))
+    end
+end
+
 do      -- set 237: lib\drug_reach.luau (reach instead of levels); without it the levels are as before
     local ok, m = pcall(require, "drug_reach")
     local ok2, r = pcall(function()
@@ -997,6 +1030,7 @@ local function try_new_offer()
         left = CONFIG.offer_seconds * TPS,
         what = what_of(pick, k) }
     vise.log(TAG .. "look: " .. c.who .. " for " .. DRUGS[pick].name .. " is one of the " .. kind .. " people (" .. model .. ")")
+    LOOKS.fit(offer)        -- FORK CHANGE: or one of the people of that area
     offer.line = string.format(LINES[math.random(#LINES)], offer.what, price)
     if post.sd then offer.line = post.sd.text(c, offer.what, price, offer.line) end        -- set 237
     if post.po then post.po.offer(offer) end        -- set 237 (poach): one of his asks his price
@@ -1281,6 +1315,9 @@ end
 
 -- The order is the one under way: drug_dropoff.luau gets it (waypoint, customer, sale).
 local function activate(o)
+    if far2(o) < 150 * 150 then
+        LOOKS.fit(o, true)      -- FORK CHANGE: before he is made
+    end
     q_drop(o, far2(o) > 115 * 115)
     job_who, job_drug = o.who, DRUGS[o.drug].name .. "=" .. o.qty
     job_o, job_c, job_x, job_y, job_z = o, o.c, o.x, o.y, o.z
@@ -1612,6 +1649,7 @@ local function post_try()
     model, kind = look(d, who)          -- set 204: who comes goes by the drug
     local o = { who = who, model = model, c = c, drug = d, qty = SIZE_G[k], price = price, x = x, y = y, z = z,
         what = what_of(d, k), due = gm, walk = true }
+    LOOKS.fit(o, true)      -- FORK CHANGE: one of the people of this area
     vise.log(TAG .. string.format("post up: %s (%s, %s) walks up for %s, $%d, from %.0f m off", who,
         c ~= nil and ("loyalty " .. c.loy) or "a stranger", kind, o.what, price, math.sqrt((x - px) ^ 2 + (y - py) ^ 2)))
     activate(o)
@@ -2489,6 +2527,8 @@ local function q_stand(o, d2, alive)
     if e == false and tick % 5 == 0 then q_mark(o) end  -- set 109: gone with its game script
     local near = alive and gm >= o.due - 10 and d2 < CONFIG.stand_range ^ 2
     if near and tick >= o.q_next then
+        LOOKS.fit(o, true)      -- FORK CHANGE: before he is made
+        o.fit = true            -- (he stands there as he is from now on)
         o.q, o.q_next = true, tick + 300
         vise.log(string.format("drug_dealer: CUST Q %d %.2f %.2f %.2f %.1f %s", o.slot, o.x, o.y, o.z + 1.0,
             math.deg(math.atan2(o.x - px, py - o.y)) % 360, o.model))
@@ -2500,6 +2540,13 @@ end
 
 local function queue_step()
     clock_step()
+    if busy and job_o ~= nil and not job_o.fit and not job_o.walk and have_pos and far2(job_o) < 150 * 150 then
+        if LOOKS.fit(job_o, true) then      -- FORK CHANGE: drug_dropoff.luau makes him at 120 m
+            pcall(vise.events.emit, "drug_job_model", job_o.who .. "|" .. job_o.model)
+        else
+            job_o.fit = true                -- (asked once)
+        end
+    end
     if rob_hold > 0 and (down(0x8C) or down(0x89) or tick > rob_hold) then
         rob_hold = 0
     end
@@ -2758,6 +2805,13 @@ vise.on_tick(function()
     end
     read_notes()
     CONFIG.carry_on()     -- FORK CHANGE
+    if have_pos and LOOKS.lo then     -- FORK CHANGE: who is about here (scripts\lib\drug_locals.luau)
+        if tick % 12 == 4 or LOOKS.me == nil then
+            local ok, me = pcall(N, "PLAYER::PLAYER_PED_ID", "->h")
+            LOOKS.me = ok and me or nil
+        end
+        LOOKS.lo.step(tick, LOOKS.me, px, py, pz)
+    end
     if tick % 15 == 1 then
         where()
         quiet_look()        -- set 190

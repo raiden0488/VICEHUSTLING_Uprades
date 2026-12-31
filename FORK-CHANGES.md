@@ -18,6 +18,9 @@ The changes were written with the help of Claude (AI).
   your sight, 25 to 90 seconds apart, and they walk instead of jog. (`lib/drug_unseen.luau`)
 - **A handshake for sales on foot and samples**, with the game's own two-person greeting. If it
   cannot be played, your hand-over with items is used. (`lib/drug_shake.luau`)
+- **Customers who text or call look like the people of the area** you meet them in. The people around
+  you are remembered by area as you play. This needs The Contractor installed too, for its list of
+  story characters to leave out; without it the original looks are used. (`lib/drug_locals.luau`)
 - **People who refuse a sample say so out loud**, in the game's own voices. (`lib/drug_voice.luau`)
 - Officers are never offered a sample, and the offer shows from 2.5 m instead of 10 m.
 - With The Contractor installed too, the story's characters are not offered samples (its list of them is used, and is not included here).
@@ -75,6 +78,11 @@ The changes were written with the help of Claude (AI).
   or call off a chase. His habit is the risk. (`drug_badge.luau`, `lib/drug_badge_help.luau`, small
   hooks in `lib/drug_raids.luau` and `lib/drug_snitch.luau`)
 
+## An option for BuckMe
+
+- **BuckMe's cut**: a row in TRAP, below "Cash to BuckMe", lets the app keep 10% of the cash you send it.
+  It is off until you turn it on. The percentage is `buckme_cut` in `drug_dropoff.luau`.
+
 ## Fixes
 
 - **Half Brick Cocaine and Skimmed Brick of Cocaine** can be broken down too, 15 g and 28 g each.
@@ -92,7 +100,7 @@ your own car, the box on the left, and the Plug's first call.
 Not yet seen in the game: a robbery by a walk-up customer, a sale at a driver's window (a driver has
 pulled over and stopped), X to sell in your car, the rule that a sale needs a
 witness, no samples for story characters, breaking down half
-and skimmed bricks, and the crooked cop past his introduction. These were only tested outside the game.
+and skimmed bricks, customers who look like the area, BuckMe's cut, and the crooked cop past his introduction. These were only tested outside the game.
 
 The changes were played inside a personal setup that also has other mods, with other buttons; this
 cleaned-up copy keeps sylvester's buttons and has not itself been run in the game.

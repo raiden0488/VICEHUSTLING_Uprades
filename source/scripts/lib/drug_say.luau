@@ -185,6 +185,9 @@ local RULES = {
 	{ "^You took your (.-) back off", "pop", "Got your %1 back" },
 	{ "^You have (.-) on you%. How much goes", "drop" }, { "^(.-) stashed here%. How much do you take", "drop" },
 	{ "^Drug lab removed", "pop", "Drug lab removed" }, { "^The Cooker is ", "drop" },
+	{ "^Sending (%$%d+) to BuckMe: the app keeps (%$%d+) %((%d+)%%%)", "pop", "Sending %1 to BuckMe. App keeps %2 (%3%%)" },      -- FORK CHANGE
+	{ "^(%$%d+) sent to BuckMe%. The app kept (%$%d+)", "pop", "%1 sent to BuckMe. App kept %2" },
+	{ "^BuckMe keeps (%d+)%%", "pop", "BuckMe's cut: ON (%1%%)" }, { "^BuckMe takes no cut", "pop", "BuckMe's cut: OFF" },
 	{ "^Sending (%$%d+) to BuckMe", "pop", "Sending %1 to BuckMe" }, { "^Sending to BuckMe: (%$%d+) to go", "pop", "BuckMe: %1 to go" },
 	{ "^(%$%d+) sent to BuckMe", "pop", "%1 sent to BuckMe" }, { "^(%$%d+) went to BuckMe; the rest", "pop", "%1 sent. BuckMe took no more" },
 	{ "^The route .- off%. It is still", "pop", "Route off" }, { "^The route .-is off", "pop", "Route off" }, { "^You are at the Plug: the route", "drop" },
