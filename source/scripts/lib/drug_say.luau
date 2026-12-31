@@ -175,7 +175,9 @@ local RULES = {
 	{ "^Sold on your turf %(.-%): (%$%d+) more", "pop", "+%1, your turf" }, { "^Pure (.-): (%$%d+) more", "pop", "+%2, pure %1" },
 	{ "^(.-) tax on that sale: (%$%d+)", "pop", "%1 tax: %2" },
 	{ "^Mission on: your", "pop", "Orders called off for the mission" }, { "^Your (%d+) other orders are off", "pop", "Other orders are off" },
-	{ "^The deal is off", "pop", "The deal is off" }, { "^That order was a set%-up", "pop", "That order was a set-up" },
+	{ "^The deal is off", "pop", "The deal is off" }, { "^That order was a set%-up%. It is off%. Loot them", "pop", "Set-up over. Loot them for drugs" },
+	{ "^You found (.-) on the rival dealer", "pop", "Found %1" }, { "^This rival dealer had nothing", "pop", "Nothing on him" },      -- FORK CHANGE
+	{ "^That order was a set%-up", "pop", "That order was a set-up" },
 	{ "^You walked off before the officer", "pop", "You lost the officer" },
 	{ "^Stashed (.-) in the", "pop", "Stashed %1" }, { "^Took (.-) out of the", "pop", "Took %1" },
 	{ "^Packed 1 g of (.-) into", "pop", "Packed 1 g of %1" },

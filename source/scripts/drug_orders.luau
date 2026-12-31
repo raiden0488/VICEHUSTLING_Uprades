@@ -525,6 +525,15 @@ function LOOKS.fit(o, near)
     return true
 end
 
+do      -- FORK CHANGE: what rival dealers have on them (scripts\lib\drug_rivals.luau)
+    local ok, m = pcall(require, "drug_rivals")
+    LOOKS.rv = ok and type(m) == "table" and type(m.init) == "function" and m or nil
+    if LOOKS.rv then
+        LOOKS.rv.init({ tps = TPS, say = say, emit = function(k, v) pcall(vise.events.emit, k, v) end, log = function(t) vise.log(TAG .. t) end })
+    else
+        vise.log(TAG .. "scripts\\lib\\drug_rivals.luau did not load: " .. tostring(m))
+    end
+end
 do      -- FORK CHANGE: the people of each area
     local ok, m = pcall(require, "drug_locals")
     LOOKS.lo = ok and type(m) == "table" and type(m.init) == "function" and m or nil
@@ -1923,6 +1932,9 @@ local function risk_look()
     elseif now == 0x92 then
         gang = false
     end
+    if gang and (now == 0x91 or now == 0x8F) and LOOKS.rv then      -- FORK CHANGE: who they are, for their pockets
+        LOOKS.rv.start(job_x, job_y, job_z, LOOKS.me)
+    end
     if (now == 0x91 or now == 0x92) and line_drop(job_c) then
         vise.log(TAG .. job_who .. " set you up: off your line")
     end
@@ -1938,6 +1950,7 @@ local function risk_look()
     elseif now == 0x90 then
         pcall(vise.events.emit, "drug_job_stop", "")
         risk_text = "That order was a set-up. It is off."
+            .. (gang and LOOKS.rv and LOOKS.rv.down() and " Loot them: they may have drugs on them." or "")      -- FORK CHANGE
     elseif now == 0x91 then
         say(new and "Set-up! Rival dealers have guns on you: stand still to hand it over, or fight."
             or "Set-up! Rival dealers are waiting: kill them or get out.")
@@ -2805,11 +2818,12 @@ vise.on_tick(function()
     end
     read_notes()
     CONFIG.carry_on()     -- FORK CHANGE
+    if tick % 12 == 4 or LOOKS.me == nil then      -- FORK CHANGE
+        local ok, me = pcall(N, "PLAYER::PLAYER_PED_ID", "->h")
+        LOOKS.me = ok and me or nil
+    end
+    if LOOKS.rv then LOOKS.rv.step(LOOKS.me) end      -- FORK CHANGE
     if have_pos and LOOKS.lo then     -- FORK CHANGE: who is about here (scripts\lib\drug_locals.luau)
-        if tick % 12 == 4 or LOOKS.me == nil then
-            local ok, me = pcall(N, "PLAYER::PLAYER_PED_ID", "->h")
-            LOOKS.me = ok and me or nil
-        end
         LOOKS.lo.step(tick, LOOKS.me, px, py, pz)
     end
     if tick % 15 == 1 then

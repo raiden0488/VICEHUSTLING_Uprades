@@ -33,6 +33,9 @@ The changes were written with the help of Claude (AI).
 - **Now and then a walk-up customer robs you.** Stand still and he takes what he came for and some
   cash, put a gun on him and he may back down, or fight. Catch him within 3 minutes and you get it
   back. Strangers, night and poor areas make it likelier; the most is 15 in 100. (`lib/drug_stickup.luau`)
+- **Rival dealers from a set-up can be looted.** Most carry a small random amount of drugs, of the kinds
+  common in that area, and it goes into your stash. The area lists come from player guides, not from
+  the game's files. (`lib/drug_rivals.luau`)
 - For 5 seconds after a sale the customer takes no notice of you, then walks on. Before, some turned
   on you for standing close.
 - Small orders are texted while you are posted up too, not only big ones.
@@ -100,7 +103,8 @@ your own car, the box on the left, and the Plug's first call.
 Not yet seen in the game: a robbery by a walk-up customer, a sale at a driver's window (a driver has
 pulled over and stopped), X to sell in your car, the rule that a sale needs a
 witness, no samples for story characters, breaking down half
-and skimmed bricks, customers who look like the area, BuckMe's cut, and the crooked cop past his introduction. These were only tested outside the game.
+and skimmed bricks, customers who look like the area, BuckMe's cut, looting
+rival dealers, and the crooked cop past his introduction. These were only tested outside the game.
 
 The changes were played inside a personal setup that also has other mods, with other buttons; this
 cleaned-up copy keeps sylvester's buttons and has not itself been run in the game.
