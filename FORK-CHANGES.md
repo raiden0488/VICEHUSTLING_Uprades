@@ -20,6 +20,7 @@ The changes were written with the help of Claude (AI).
   cannot be played, your hand-over with items is used. (`lib/drug_shake.luau`)
 - **People who refuse a sample say so out loud**, in the game's own voices. (`lib/drug_voice.luau`)
 - Officers are never offered a sample, and the offer shows from 2.5 m instead of 10 m.
+- With The Contractor installed too, the story's characters are not offered samples (its list of them is used, and is not included here).
 - Gang street deals are set up in alleys and quiet corners, off the road and out of your sight.
 - **Customers say something as they reach you**, in the game's own voices. (`lib/drug_hail.luau`)
 - **A fist bump and a second handshake** sometimes replace the first one, when you and the customer
@@ -89,7 +90,7 @@ your own car, the box on the left, and the Plug's first call.
 
 Not yet seen in the game: a robbery by a walk-up customer, a sale at a driver's window (a driver has
 pulled over and stopped), X to sell in your car, the rule that a sale needs a
-witness, and the crooked cop past his introduction. These were only tested outside the game.
+witness, no samples for story characters, and the crooked cop past his introduction. These were only tested outside the game.
 
 The changes were played inside a personal setup that also has other mods, with other buttons; this
 cleaned-up copy keeps sylvester's buttons and has not itself been run in the game.

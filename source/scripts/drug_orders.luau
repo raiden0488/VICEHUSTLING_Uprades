@@ -2186,6 +2186,24 @@ local function sample_who(near)
     if okp and cop == true then
         return nil
     end
+    -- FORK CHANGE: nor for the story's characters (a model of their own). The list is The Contractor's,
+    -- scripts\lib\contractor_story.luau; without that mod only the mission check below is left.
+    if CONFIG.STORY == nil then
+        local oks, list = pcall(require, "contractor_story")
+        CONFIG.STORY = oks and type(list) == "table" and type(list.name) == "function" and list or false
+        vise.log(TAG .. "sample: " .. (CONFIG.STORY and "never for the story's characters (" .. tostring(CONFIG.STORY.count) .. " known)"
+            or "no list of the story's characters (scripts\\lib\\contractor_story.luau)"))
+    end
+    if CONFIG.STORY then
+        local okn, name = pcall(CONFIG.STORY.name, h)
+        if okn and name ~= nil then
+            if CONFIG.story_last ~= name then
+                CONFIG.story_last = name
+                vise.log(TAG .. "sample: not offered, a story character (" .. name .. ")")
+            end
+            return nil
+        end
+    end
     local ok1, mission = pcall(N, "ENTITY::IS_ENTITY_A_MISSION_ENTITY", "h->b", h)
     local ok2, in_car = pcall(N, "PED::IS_PED_IN_ANY_VEHICLE", "h,b->b", h, false)
     local ok3, dead = pcall(N, "ENTITY::IS_ENTITY_DEAD", "h->b", h)
