@@ -816,7 +816,10 @@ local function hand_over(ped, quick)
 		vise.log(ASK .. "CUST H " .. hex(ped) .. " " .. HAND_OVER)
 	end
 	if pack and not packed and ride ~= nil and ride.seated then      -- set 189z21: in your car, the product in his hand
-		pcall(pack.car, job.name, job.qty, px, py, pz)
+		-- FORK CHANGE: asked of the seat (the nearest person to you was not always him)
+		local okh, him = pcall(N, "VEHICLE::GET_PED_IN_VEHICLE_SEAT", "h,i32,b->h", ride.veh, ride.seat or 0, false)
+		him = okh and him ~= ped and vise.native.handle_valid(him) and him or nil
+		pcall(pack.car, job.name, job.qty, px, py, pz, him)
 	end
 end
 
