@@ -44,13 +44,14 @@ Not in `main` yet:
 
 | Branch | Seen | Still to see |
 |---|---|---|
+| `feature/voice-text` | Simulator only: without the sound files all 468 lines have their words, come one at a time as subtitles for 2.4 to 4.5 s, as many as are spoken with the files (315 to 309 in 40 robberies), no script errors; with the files nothing changes | All of it in the game: a robbery and a stalling customer without the voice pack |
 | `feature/test-menu` (needs `hidden-setups`) | The self-test, and the row that makes the robbers quieter | The other rows on its pages. "Who sets you up runs" does not force the robbery by itself, and a robbery asked for in the menu can cost that customer: both being fixed |
 
 Known in `hidden-setups`:
 
 - When an honest customer moves the meet, it is hard to tell on the map that it moved.
 - If you die after the robbery the meet is over, and what they took is gone. That is meant to be so.
-- The recorded lines are optional and are a separate download, on the branch `setup-voices`. Without them the lines show as text.
+- The recorded lines are optional and are a separate download, on the branch `setup-voices`. Without them `main` only shows a short text box about the robbery; `feature/voice-text` shows every line as a subtitle.
 
 ### Passed in the game
 

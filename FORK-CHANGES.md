@@ -95,7 +95,8 @@ The changes were written with the help of Claude (AI).
   brings back the original trap.
 - **Robbers and customers speak**, with recorded lines played from where they stand. The voices are optional:
   with the [voice pack](https://github.com/raiden0488/VICEHUSTLING_Uprades/tree/setup-voices) (468 files, a 51 MB
-  download kept on its own branch) you hear them, and without it the same lines show as text. (`lib/drug_voices.luau`)
+  download kept on its own branch) you hear them. Without it you get a short text box about the robbery for now; the lines themselves as
+  subtitles are on the branch `feature/voice-text` until they have been seen in the game. (`lib/drug_voices.luau`)
 
 ## BuckMe takes a cut
 
