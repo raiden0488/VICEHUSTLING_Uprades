@@ -34,7 +34,20 @@ which of them have passed.
 
 ## Where each branch stands (2027-01-01)
 
-All 23 branches compile with no new unknown globals. None has been through part 3 yet.
+All of them compile with no new unknown globals. None has been through part 3 yet.
+
+### Newer branches, not in `main` yet
+
+| Branch | Seen | Still to see |
+|---|---|---|
+| `feature/hidden-setups` | Two whole set-ups with real orders: the crew comes, one of them lands a blow and takes your things, and you get them back. Its self-test passed 19 of 19. An ordinary sale afterwards worked | A false alarm: an honest customer who stalls, brings a friend or moves the meet. Catching the customer who set you up. Whether killing one of the crew costs morality |
+| `feature/test-menu` (needs `hidden-setups`) | The self-test, and the row that makes the robbers quieter | The other rows on its pages |
+
+Known in `hidden-setups`:
+
+- One of the crew can turn up without a gun. A fix is being tested.
+- In the simulator, looting the thief gave nothing back in about 1 robbery of 30. It has not happened in the game.
+- The 468 recorded lines (60 MB) are not in the branch. Without them the lines show as text.
 
 ### Passed in the game
 
