@@ -1867,7 +1867,7 @@ local PACK = nil
 do
     local ok, make = pcall(require, "drug_pack")
     if ok and type(make) == "function" then
-        local ok2, p = pcall(make, { call = N, log = function(s) vise.log(s) end })
+        local ok2, p = pcall(make, { call = N, log = function(s) vise.log(s) end, save = CONFIG.sv_set, load = CONFIG.sv_get })
         PACK = (ok2 and type(p) == "table" and type(p.sample) == "function") and p or nil
     end
     if not PACK then

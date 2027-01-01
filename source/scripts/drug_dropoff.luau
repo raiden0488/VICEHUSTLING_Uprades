@@ -1473,7 +1473,7 @@ do      -- set 183: the package hand-over
 	local ok, make = pcall(require, "drug_pack")
 	local ok2, p = false, nil
 	if ok and type(make) == "function" then
-		ok2, p = pcall(make, { call = N, log = function(s) vise.log(s) end })
+		ok2, p = pcall(make, { call = N, log = function(s) vise.log(s) end, save = CONFIG.sv_set, load = CONFIG.sv_get })      -- FORK CHANGE: save, load
 	end
 	pack = ok2 and type(p) == "table" and p or nil
 	if not pack then

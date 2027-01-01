@@ -462,6 +462,17 @@ return function(api)
 	local warm_at = -100
 	local look = nil        -- set 233: the mod's model just asked of the plugin: { key, x, y, z (where it was made), t0, next }
 	local look_step = nil   -- (given further down; drop() calls it)
+	-- FORK CHANGE: sales on foot and samples are a handshake (lib\drug_shake.luau), with nothing to see in
+	-- the hands. Not there, or it could not be played: the hand-over with items, as before.
+	local SHAKE = nil
+	do
+		local ok, make = pcall(require, "drug_shake")
+		local ok2, h = pcall(function() return make({ call = N, log = log, save = api.save, load = api.load }) end)
+		SHAKE = ok and ok2 and type(h) == "table" and h or nil
+		if not SHAKE then
+			log(TAG .. "no handshake: scripts\\lib\\drug_shake.luau " .. tostring(ok and h or make))
+		end
+	end
 
 	local function now()
 		local ok, ms = pcall(N, "MISC::GET_GAME_TIMER", "->i32")
@@ -1195,6 +1206,9 @@ return function(api)
 				addon(model)
 			end
 		end
+		if SHAKE then      -- FORK CHANGE
+			SHAKE.warm()
+		end
 		ask(CONFIG.small.give)
 		ask(CONFIG.small.take)
 		if (grams or 0) >= CONFIG.duffel_over then
@@ -1204,7 +1218,9 @@ return function(api)
 	end
 
 	-- A sale on foot: <ped> is you at <px py pz>; <x y z> the drop-off.
-	function P.start(ped, drug, grams, dollars, px, py, pz, x, y, z)
+	-- FORK CHANGE: <real>: his handle when he is a passer-by (not made by the plugin: only the handshake
+	-- can be done with him); <old>: the handshake was tried already.
+	function P.start(ped, drug, grams, dollars, px, py, pz, x, y, z, real, old)
 		if not CONFIG.on then
 			return false
 		end
@@ -1218,7 +1234,15 @@ return function(api)
 		if okn and type(nx) == "number" and type(ny) == "number" and type(nz) == "number" then
 			px, py, pz = nx, ny, nz
 		end
-		local him = find_him(ped, x or px, y or py, z or pz, px, py)
+		local him = real or find_him(ped, x or px, y or py, z or pz, px, py)
+		if SHAKE and him and not old and (not big or real) and SHAKE.start(ped, him) then      -- FORK CHANGE
+			run = { t0 = now(), t00 = now(), you = ped, him = him, shake = true,
+				again = real == nil and function() return P.start(ped, drug, grams, dollars, px, py, pz, x, y, z, nil, true) end or nil }
+			log(TAG .. string.format("handing over %d g of %s, $%d back, in a handshake", grams, drug, dollars))
+			return true
+		elseif real then
+			return false
+		end
 		-- set 189z2 ("the item floats for a second"): made out of sight now, and put in your hand
 		-- only as your clip starts (it hung in your idle hand while he walked up)
 		log(ASK .. string.format("PROP S %d %s %.2f %.2f %.2f 0", CONFIG.slot, model, px, py, pz - 30.0))
@@ -1296,11 +1320,16 @@ return function(api)
 		return ok, ok and ("bone index " .. his .. (f and ", fitted to their fingers" or "")) or tostring(e)
 	end
 
-	function P.sample(ped, him, drug)
+	function P.sample(ped, him, drug, old)      -- FORK CHANGE: old, as for P.start
 		if not CONFIG.on or ped == nil or him == nil then
 			return false
 		end
 		P.stop()
+		if SHAKE and not old and SHAKE.start(ped, him) then      -- FORK CHANGE
+			run = { t0 = now(), t00 = now(), you = ped, him = him, shake = true, sample = true,
+				again = function() return P.sample(ped, him, drug, true) end }
+			return true
+		end
 		local model = P.what(drug, 1)      -- set 196e ("even one deuce of lean should be a cup"): a sample is the smallest of that drug
 		local okn, px, py, pz = pcall(N, "ENTITY::GET_ENTITY_COORDS", "h,b->v3", ped, true)
 		local okc, hx, hy = pcall(N, "ENTITY::GET_ENTITY_COORDS", "h,b->v3", him, true)
@@ -1612,6 +1641,24 @@ return function(api)
 			car = nil
 			let_go()         -- (drug_dropoff's customer_leave: he gets out and walks off with it)
 		end
+		if run and run.shake then      -- FORK CHANGE
+			local r, how = run, SHAKE.step(ped)
+			if how ~= nil then
+				run = nil
+				local f = after
+				after = nil
+				if how == "failed" and r.again and r.again() then
+					after = f         -- (he goes when that one is over)
+					return
+				end
+				if r.sample then
+					pcall(N, "TASK::CLEAR_PED_TASKS", "h->", r.him)
+				end
+				after = f
+				let_go()
+			end
+			return
+		end
 		if run then
 			local r, t = run, now()
 			local set, small = run.set, CONFIG.small
@@ -1896,6 +1943,10 @@ return function(api)
 	function P.stop()
 		if run and run.far and run.him then
 			pcall(N, "TASK::TASK_STAND_STILL", "h,i32->", run.him, -1)     -- he was still walking up
+		end
+		if run and run.shake then      -- FORK CHANGE
+			SHAKE.stop()
+			run = nil
 		end
 		if run or held then
 			drop(CONFIG.slot)
