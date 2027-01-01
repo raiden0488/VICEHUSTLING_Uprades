@@ -124,6 +124,7 @@ local CONFIG = {
     -- off (was 28 to 45: a shorter walk, so less waiting for each).
     post = { range = 0, fast = 3.5, max_g = 28, first = 4, gap_min = 5, gap_max = 15, from_min = 20, from_max = 32,
         line = 40, rob = 8, corner_range = 40, corner_gap = 0.5,
+        text_first = { 45, 90 }, text_gap = { 150, 300 },      -- FORK CHANGE: seconds, posted up, to the first text for an ordinary amount, and between two
         bust_wait = 60 },       -- set 203: seconds nobody walks up after you sold to an officer (he is arresting you)
     sample_range = 10.0,         -- metres: a passer-by you lock on to this close gets "Offer a sample"
     sample_join = 35,            -- of 100 offered a sample: take it and save your number (set 48: 35, was 25)
@@ -961,10 +962,17 @@ local function try_new_offer()
     -- Set 200: posted up, the small orders walk up to you. A text is for more than that, and
     -- none comes when your reputation or stash has nothing that big (they keep their turn).
     local over = post.on and CONFIG.post.max_g or nil
+    local small = false
     if over ~= nil and size_and_price(p.drug, p.c.loy, nil, over) == nil then
-        pending = nil
-        next_order = tick + 30 * TPS
-        return
+        -- FORK CHANGE: under $2,500 earned nobody asks for more than 7 g, so posted up no text ever came. Now one
+        -- comes for an ordinary amount, only not as often.
+        post.text = post.text or tick + math.random(CONFIG.post.text_first[1], CONFIG.post.text_first[2]) * TPS
+        if tick < post.text and not admin.now then
+            pending = nil
+            next_order = post.text
+            return
+        end
+        over, small = nil, true
     end
     local x, y, z = find_spot(p.c)
     if spot_ok then     -- set 113: alleys and quiet corners first (lib\drug_spot.luau)
@@ -994,6 +1002,9 @@ local function try_new_offer()
     end
     tries = 0
     dirty = true
+    if small then
+        post.text = tick + math.random(CONFIG.post.text_gap[1], CONFIG.post.text_gap[2]) * TPS
+    end
     vise.log(TAG .. "text from " .. offer.who .. " (loyalty " .. c.loy .. "): " .. offer.line)
 end
 
@@ -1542,6 +1553,7 @@ local function post_toggle()
         return
     end
     post.on, post.x, post.y, post.z = true, px, py, pz
+    post.text = nil      -- FORK CHANGE
     post.n, post.miss, post.corner, post.ask = 0, 0, false, 0
     post.next = tick + CONFIG.post.first * TPS
     dirty = true
