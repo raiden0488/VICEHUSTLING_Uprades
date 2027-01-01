@@ -47,7 +47,7 @@ local CONFIG = {
     war_counter = true,      -- set 189z24: during a gang war, how many are left to kill
     war_native = true,       -- as the game's own objective line; false: drawn by the mod, top middle
     war_counter_y = 0.06,    -- the drawn one: how far down the screen (0 = the top edge, 1 = the bottom)
-    heat = false,     -- the heat bar above the order's card; off since set 64 ("I dont want heat on
+    heat = true,      -- FORK CHANGE (was false): the heat bar above the order's card; off since set 64 ("I dont want heat on
                       -- the actual UI"): the heat is on the phone app only
     tutorial = true,  -- set 90: a new player (no sale yet) is walked through the first deal in the
                       -- game's help box; the app's SPOTS page has "Tutorial on / off" any time
@@ -1647,7 +1647,8 @@ end
 
 local function draw_bottom(x, y)
     -- Set 62: the heat, white while cold, pink when warm, red from hot.
-    if heat > 0 and CONFIG.heat then
+    -- FORK CHANGE: only while actively dealing: posted up ("U|1|...") or with an order under way.
+    if heat > 0 and CONFIG.heat and (busy or string.sub(inbox.U or "", 3, 3) == "1") then
         local r, g, b = 255, 255, 255
         if heat_t == 2 then
             r, g, b = 245, 96, 160
