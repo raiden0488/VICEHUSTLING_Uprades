@@ -27,7 +27,7 @@ $SoundFiles = @('call.wav', 'text.wav')
 $Modules = @('drug_turf', 'drug_spot', 'drug_doors', 'drug_pack', 'drug_map',
              'drug_select', 'drug_wheel', 'drug_ring', 'drug_border', 'drug_arrest', 'drug_burner', 'drug_corners',
              'drug_crew', 'drug_drought', 'drug_loyalty', 'drug_poach', 'drug_raids', 'drug_reach', 'drug_risk',
-             'drug_slow', 'drug_snitch', 'drug_tick', 'drug_carside', 'drug_area')     # scripts\lib (1.7.1: 23 modules)
+             'drug_slow', 'drug_snitch', 'drug_tick', 'drug_carside', 'drug_area', 'drug_rivals')     # scripts\lib (1.7.1: 23 modules)
 $Title = 'VICEHUSTLING 1.7.1 needs VISE 0.5.0 or newer'     # the version number is read from this line
 $Version = ($Title -split ' ')[1]
 $Left = New-Object System.Collections.ArrayList     # what is left for the user to do
