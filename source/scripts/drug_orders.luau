@@ -1583,6 +1583,12 @@ local function post_step()
         post.next = math.max(post.next, tick + CONFIG.post.bust_wait * TPS)
         vise.log(TAG .. "post up: sold to an officer: nobody walks up for " .. CONFIG.post.bust_wait .. " s")
     end
+    if has_stock then       -- FORK CHANGE: run dry while posted up: said once, until you have something again
+        post.dry = nil
+    elseif post.on and have_stash and not busy and rob_hold == 0 and dealing and not post.dry then
+        post.dry = true
+        say(has_any and "All you have left is switched off: nobody comes up to you." or "You're out: nobody comes up to you till you have more.")
+    end
     if busy or switching ~= nil or rob_hold ~= 0 or not dealing or not has_stock or not have_pos or post.fast then
         return
     end
