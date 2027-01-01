@@ -97,6 +97,9 @@ The changes were written with the help of Claude (AI).
 
 ## What has been tested
 
+Each change also has a branch of its own. What a branch has to pass, and how far each one is, is in
+[TESTING.md](TESTING.md).
+
 **Seen working in the game**
 
 - The handshake, the spoken refusals and the lines customers say as they walk up
@@ -106,6 +109,7 @@ The changes were written with the help of Claude (AI).
 - A sale in your own car
 - The box on the left
 - Looting rival dealers for drugs
+- Gang street deals in alleys, out of sight (from the log)
 - The Plug's first call
 
 **Not fully tested** (only tried outside the game so far)
