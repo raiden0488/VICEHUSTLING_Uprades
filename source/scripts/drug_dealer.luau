@@ -279,10 +279,15 @@ local TAG = "drug_dealer: "
 -- gives for it, and nothing is won by carrying the Plug's drugs to the game's dealers.
 local DRUGS = {
     { name = "Weed", hash = 0xbefb879f, pack = "Joint", pack_hash = 0xa1de5a95, per = 84 },
-    { name = "Cocaine", hash = 0xe60d02f5, pack = "Coke Baggie", pack_hash = 0x86c4f67d, per = 31 },
+    { name = "Cocaine", hash = 0xe60d02f5, pack = "Coke Baggie", pack_hash = 0x86c4f67d, per = 31,
+        -- FORK CHANGE: the game's "Skimmed Brick of Cocaine" (a whole one with a baggie taken off) and "Half Brick Cocaine"
+        -- (half of the whole one, rounded down). In this order after the whole ones.
+        parts = { { hash = 0xd298fd10, per = 28, one = "skimmed brick of Cocaine", many = "skimmed bricks of Cocaine" },
+            { hash = 0xc4068de5, per = 15, one = "half brick of Cocaine", many = "half bricks of Cocaine" } } },
     { name = "Acid", hash = 0x1447376b, pack = "Acid Baggie", pack_hash = 0xafe9dbaa, per = 185 },
     { name = "Crystal", hash = 0x446b2ffd, per = 93 },
-    { name = "MDMA", hash = 0xed5fee9f, from = "Ecstasy", small = "Molly", small_hash = 0xf7e34c21, old = "Molly", per = 35 },
+    { name = "MDMA", hash = 0xed5fee9f, from = "Ecstasy", old = "Molly", per = 35,
+        parts = { { hash = 0xf7e34c21, one = "Molly", many = "Molly" } } },      -- (per: CONFIG.grams_per_molly)
     { name = "Shrooms", hash = 0x849efa14, per = 97 },
     { name = "Percocets", hash = 0x8f9d8cfa, old = "Pills", per = 45 },
     { name = "Purple Drank", hash = 0x2344ad8c, from = "Purple Drank", per = 2 },      -- set 167: ten sets; set 215: a pint of 8 deuces; set 217: the game's $150 bottle is 2 deuces
@@ -293,7 +298,7 @@ local DRUGS = {
 
 -- The other drug items you may carry (joints, baggies, Molly): they go too when you are
 -- killed or arrested.
-local EXTRA = { 0xa1de5a95, 0x86c4f67d, 0xafe9dbaa, 0xf7e34c21 }
+local EXTRA = { 0xa1de5a95, 0x86c4f67d, 0xafe9dbaa, 0xf7e34c21, 0xc4068de5, 0xd298fd10 }
 
 if not vise.native.available() then
     vise.log(TAG .. "natives unavailable; mod idle")
@@ -338,7 +343,7 @@ local HEAT = { v = 0, shown = -1, tier = 1, quiet = 0, sold = {}, spots = {}, ca
 local held = 0         -- checks in a row that saw the police arresting you
 local dead = 0         -- checks in a row that saw you dead (set 89)
 local lost = 0         -- after that: the next carried item to take away (0 = nothing to do)
-local smalls = 0       -- Molly carried (counted among the ounces above, but a gram each)
+local smalls = {}      -- the other items carried (Molly, half and skimmed bricks), by hash: counted among the ounces above, but they hold less
 local robbed = nil     -- what robbers hold: grams by drug index, .items = { item hash, how many, ... }
 local back = nil       -- carried items on their way back to you: { item hash, how many, ... }
 local rob_lose = false -- what is being taken from your pockets goes to the robbers
@@ -621,9 +626,9 @@ end
 local function update_carried(inv)
     for i, drug in DRUGS do
         local n = quantity(inv, drug.hash)
-        if drug.small_hash ~= nil then
-            smalls = quantity(inv, drug.small_hash)
-            n += smalls
+        for _, p in drug.parts or {} do
+            smalls[p.hash] = quantity(inv, p.hash)
+            n += smalls[p.hash]
         end
         if n ~= carried[i] then
             carried[i], dirty = n, true
@@ -705,8 +710,8 @@ local function grams_on_you()
     for i = 1, #DRUGS do
         local per = DRUGS[i].per or CONFIG.grams_per_ounce
         total += (grams[i] or 0) + (carried[i] or 0) * per
-        if DRUGS[i].small ~= nil then      -- (the Mollys are counted among its items, but hold less)
-            total += smalls * (CONFIG.grams_per_molly - per)
+        for _, p in DRUGS[i].parts or {} do      -- (the Mollys are counted among its items, but hold less)
+            total += (smalls[p.hash] or 0) * ((p.per or CONFIG.grams_per_molly) - per)
         end
     end
     return total
@@ -1367,18 +1372,30 @@ end
 -- One ounce, or with `all` every ounce you carry of the drug: the whole stack in one go,
 -- and one at a time if the game will not have that.
 -- The ounces go first; the small ones (Molly) when you carry no ounce, or after them with `all`.
+-- FORK CHANGE: a drug can have several such items (DRUGS' parts). The first one from number `from` on
+-- that you carry: its number, the item, how many.
+local function next_part(inv, drug, from)
+    for k = from, #(drug.parts or {}) do
+        local n = quantity(inv, drug.parts[k].hash)
+        if n > 0 then
+            return k, drug.parts[k], n
+        end
+    end
+    return nil
+end
 local function break_down(inv, ped, all)
     local drug = DRUGS[selected]
-    local n = quantity(inv, drug.hash)
-    local m = drug.small_hash ~= nil and quantity(inv, drug.small_hash) or 0
-    carried[selected] = n + m
-    if n + m < 1 then
-        say("You are not carrying any " .. (drug.from or drug.name) .. (drug.small ~= nil and (" or " .. drug.small) or "") .. ".")
+    local n, k, part = quantity(inv, drug.hash), 0, nil
+    if n < 1 then
+        k, part, n = next_part(inv, drug, 1)
+    end
+    if n == nil or n < 1 then
+        carried[selected] = 0
+        say("You are not carrying any " .. (drug.from or drug.name) .. (drug.name == "MDMA" and " or Molly" or "") .. ".")
         return
     end
-    local small = n < 1
-    start("R", small and drug.small_hash or drug.hash, 3, inv, ped, all and math.min(1000, small and m or n) or 1)
-    op.all, op.small, op.more = all, small, all and not small and m > 0
+    start("R", part and part.hash or drug.hash, 3, inv, ped, all and math.min(1000, n) or 1)
+    op.all, op.part, op.k = all, part, k
     anim_start()
 end
 
@@ -1438,13 +1455,12 @@ end
 
 -- The ounces are done and you carry the small item too: on to those, as a request of their own.
 local function small_next(inv, ped)
-    local hash = DRUGS[op.drug].small_hash
-    local n = quantity(inv, hash)
-    if n < 1 then
+    local k, part, n = next_part(inv, DRUGS[op.drug], op.k + 1)
+    if k == nil then
         op = nil
         return
     end
-    op.hash, op.before, op.small, op.more, op.done = hash, n, true, false, 0
+    op.hash, op.before, op.part, op.k, op.done = part.hash, n, part, k, 0
     op.attempt, op.wait, op.qty = 0, 30, op.single and 1 or math.min(1000, n)
     send(ped)
 end
@@ -1452,7 +1468,7 @@ end
 -- "Broke down 2 oz of Weed: 56 g of Weed in the stash."
 local function broke(i)
     local drug = DRUGS[i]
-    local what = op.small and drug.small or drug.from
+    local what = op.part and (op.done == 1 and op.part.one or op.part.many) or drug.from
     if drug.name == "Purple Drank" then      -- set 168: a bottle is a pint; set 217: the game's bottle is 2 deuces
         what = (op.done == 1 and "bottle" or "bottles") .. " of Purple Drank"
     end
@@ -1473,7 +1489,7 @@ local function took(now, ped, inv)
         end
     end
     if not op.lose then
-        grams[i] += (op.small and CONFIG.grams_per_molly or DRUGS[i].per or CONFIG.grams_per_ounce) * n
+        grams[i] += (op.part and (op.part.per or CONFIG.grams_per_molly) or DRUGS[i].per or CONFIG.grams_per_ounce) * n
         save_grams(i)
         carried[i] = math.max(0, carried[i] - n)
     end
@@ -1488,7 +1504,7 @@ local function took(now, ped, inv)
     if not op.lose then
         say(broke(i))
     end
-    if op.more then
+    if op.all and not op.lose then
         small_next(inv, ped)
     else
         op = nil
