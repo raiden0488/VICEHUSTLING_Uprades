@@ -64,7 +64,7 @@ $Addon = @('vh_brick_01a.zdr', 'vh_brick_01a.ztyp', 'vh_crack_bag_01a.zdr', 'vh_
 $Modules = @('drug_turf', 'drug_spot', 'drug_doors', 'drug_pack', 'drug_map',
              'drug_select', 'drug_wheel', 'drug_ring', 'drug_border', 'drug_arrest', 'drug_burner', 'drug_corners',
              'drug_crew', 'drug_drought', 'drug_loyalty', 'drug_poach', 'drug_raids', 'drug_reach', 'drug_risk',
-             'drug_slow', 'drug_snitch', 'drug_tick', 'drug_carside')     # scripts\lib (1.7.1: 23 modules)
+             'drug_slow', 'drug_snitch', 'drug_tick', 'drug_carside', 'drug_voice')     # scripts\lib (1.7.1: 23 modules)
 
 function Say([string]$text) { Write-Host " $text" }
 

@@ -125,7 +125,7 @@ local CONFIG = {
     post = { range = 0, fast = 3.5, max_g = 28, first = 4, gap_min = 5, gap_max = 15, from_min = 20, from_max = 32,
         line = 40, rob = 8, corner_range = 40, corner_gap = 0.5,
         bust_wait = 60 },       -- set 203: seconds nobody walks up after you sold to an officer (he is arresting you)
-    sample_range = 10.0,         -- metres: a passer-by you lock on to this close gets "Offer a sample"
+    sample_range = 2.5,          -- FORK CHANGE (was 10.0, then 4.0). metres: a passer-by you lock on to this close gets "Offer a sample"
     sample_join = 35,            -- of 100 offered a sample: take it and save your number (set 48: 35, was 25)
     sample_join_low = 70,        -- the same for vagrants and junkies
     sample_join_gang = 60,       -- and for gang members (model keys: KINDS below)
@@ -2047,6 +2047,28 @@ local function sample_who(near)
             return nil
         end
     end
+    local okp, cop = pcall(N, "PED::_IS_PED_A_COP", "h->b", h)      -- FORK CHANGE: no samples for officers
+    if okp and cop == true then
+        return nil
+    end
+    -- FORK CHANGE: nor for the story's characters (a model of their own). The list is The Contractor's,
+    -- scripts\lib\contractor_story.luau; without that mod only the mission check below is left.
+    if CONFIG.STORY == nil then
+        local oks, list = pcall(require, "contractor_story")
+        CONFIG.STORY = oks and type(list) == "table" and type(list.name) == "function" and list or false
+        vise.log(TAG .. "sample: " .. (CONFIG.STORY and "never for the story's characters (" .. tostring(CONFIG.STORY.count) .. " known)"
+            or "no list of the story's characters (scripts\\lib\\contractor_story.luau)"))
+    end
+    if CONFIG.STORY then
+        local okn, name = pcall(CONFIG.STORY.name, h)
+        if okn and name ~= nil then
+            if CONFIG.story_last ~= name then
+                CONFIG.story_last = name
+                vise.log(TAG .. "sample: not offered, a story character (" .. name .. ")")
+            end
+            return nil
+        end
+    end
     local ok1, mission = pcall(N, "ENTITY::IS_ENTITY_A_MISSION_ENTITY", "h->b", h)
     local ok2, in_car = pcall(N, "PED::IS_PED_IN_ANY_VEHICLE", "h,b->b", h, false)
     local ok3, dead = pcall(N, "ENTITY::IS_ENTITY_DEAD", "h->b", h)
@@ -2089,6 +2111,16 @@ local function sample_give()
         return
     elseif r > join + CONFIG.sample_take then
         say("Not interested.")
+        if sp.voice == nil then      -- FORK CHANGE: and they say so (lib\drug_voice.luau)
+            local okv, v = pcall(require, "drug_voice")
+            sp.voice = okv and type(v) == "table" and v or false
+        end
+        if sp.voice then
+            local okv, e = pcall(sp.voice.refuse, ped, select(2, pcall(N, "PLAYER::PLAYER_PED_ID", "->h")), tick)
+            if not okv then
+                vise.log(TAG .. "sample: voice: " .. tostring(e))
+            end
+        end
         pcall(vise.events.emit, "drug_sold", "=0|s")     -- set 64: heat for the offer
         return
     end
@@ -2197,6 +2229,9 @@ local function hand_step()
 end
 
 local function sample_step()
+    if sp.voice then      -- FORK CHANGE
+        pcall(sp.voice.step, tick)
+    end
     hand_step()
     if buy_ask ~= nil then        -- set 189z23: a plug's hand-over was asked for
         buy_step()
