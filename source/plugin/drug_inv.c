@@ -477,6 +477,37 @@ static bool cash_balance(uint64_t inv, uint32_t pathset, int64_t *out);
  * wallet slot first. With no count, or no set of slots that adds up to it, the wallet slot
  * alone (as before). Puts the carried stacks first (in their order), returns how many there
  * are, and their sum in *total. */
+/* Fork change (not by the mod's author): the ped can hold two stacks under the wallet slot
+ * while the game counts only one of them ($19,850 + $20,000 held, $20,000 counted). No sum of
+ * whole slots gives that count, and "the wallet slot alone" then charged the stack the game does
+ * not show: the money went, the count stayed, and the scripts said "you need $150 in cash".
+ * This finds the one wallet stack that is what the game counts: its own balance, read now; the
+ * scripts' counts (they can be old) only when that cannot be read. When several stacks hold that
+ * amount, the one that was told apart last time, else the last in the list (the counted stack
+ * came last each time the two differed in the log this was made from). -1: none. */
+static uint64_t g_wallet_item, g_wallet_inv;
+static int counted_stack(const Cash *cash, int n, int64_t pocket) {
+    int64_t wants[3] = { pocket, -1, -1 };
+    int stacks = 0;
+    if (pocket < 0) { wants[1] = g_game_cash; wants[2] = g_game_cash2; }
+    for (int i = 0; i < n; i++) stacks += cash[i].slot == SLOT_CARRIED;
+    if (stacks < 2) return -1;
+    for (int w = 0; w < 3; w++) {
+        int last = -1, same = 0, known = -1;
+        if (wants[w] < 0) continue;
+        for (int i = 0; i < n; i++) {
+            if (cash[i].slot != SLOT_CARRIED || cash[i].value != wants[w]) continue;
+            same++;
+            last = i;
+            if (cash[i].item == g_wallet_item && cash[i].inv == g_wallet_inv) known = i;
+        }
+        if (same == 0) continue;
+        if (same == 1) { g_wallet_item = cash[last].item; g_wallet_inv = cash[last].inv; }
+        return known >= 0 && same > 1 ? known : last;
+    }
+    return -1;
+}
+
 static int carried_cash(Cash *cash, int n, int64_t *total) {
     uint32_t slots[MAX_CASH];
     int64_t sums[MAX_CASH], wants[3] = { g_game_cash, g_game_cash2, -1 };
@@ -507,6 +538,17 @@ static int carried_cash(Cash *cash, int n, int64_t *total) {
             if (cost < best_cost) { best_cost = cost; best = (uint64_t)mask; }
         }
         if (best != 0) g_cash_how = w + 1;
+    }
+    if (best == 0) {                /* fork change: one wallet stack of several */
+        int at = counted_stack(cash, n, g_cash_pocket);
+        if (at >= 0) {
+            Cash c = cash[at];
+            for (int i = at; i > 0; i--) cash[i] = cash[i - 1];
+            cash[0] = c;
+            *total = c.value;
+            g_cash_how = 4;
+            return 1;
+        }
     }
     if (best == 0 && wallet >= 0) best = 1ull << wallet;
     *total = 0;
@@ -584,8 +626,9 @@ static void do_add(uint64_t ped, uint32_t hash, int qty, int attempt) {
 /* 0.58.10: how "carried" was decided the last time, and the game's own pocket balance. */
 static void cash_why(void) {
     static const char *how[] = { "no count named any slots: the wallet slot f8248dc6 alone", "the scripts' larger count",
-                                 "the scripts' other count", "the game's pocket balance" };
-    logf_("cash: carried by %s (counts sent %lld / %lld, pocket pathset 96f2de61 $%lld)", how[g_cash_how & 3],
+                                 "the scripts' other count", "the game's pocket balance",
+                                 "the one wallet stack the game counts (fork change)" };
+    logf_("cash: carried by %s (counts sent %lld / %lld, pocket pathset 96f2de61 $%lld)", how[g_cash_how >= 0 && g_cash_how <= 4 ? g_cash_how : 0],
           (long long)g_game_cash, (long long)g_game_cash2, (long long)g_cash_pocket);
 }
 static void do_query(uint64_t ped) {
@@ -881,6 +924,12 @@ static void do_bank(uint64_t ped, int qty, bool direct) {
     n = find_cash(ped, cash, &total);
     if (g_state != 1) return;
     for (i = 0; i < n; i++) if (cash[i].slot == SLOT_CARRIED && (w < 0 || cash[i].value > cash[w].value)) w = i;
+    if (w >= 0) {                   /* fork change: the wallet stack the game counts, not the largest */
+        int64_t pocket = -1;
+        if (!cash_balance(cash[w].inv, PATHSET_POCKET, &pocket)) pocket = -1;
+        i = counted_stack(cash, n, pocket);
+        if (i >= 0) w = i;
+    }
     if (direct && w < 0) for (i = 0; i < n && w < 0; i++) if (cash[i].inv != 0) w = i;
     if (direct && w < 0) { logf_("buckme $%d from what was put aside: no cash account found: nothing paid", qty); g_bank_state = 2; return; }
     if (!direct && (w < 0 || cash[w].value < qty)) { logf_("buckme $%d: the wallet holds $%lld: nothing moved", qty, w < 0 ? 0ll : (long long)cash[w].value); g_bank_state = 2; return; }
@@ -1047,8 +1096,9 @@ static void do_buy(uint64_t ped, uint32_t hash, int qty, int price) {
         logf_("buy %08x x%d for $%d: the cash could not be taken, item taken back", hash, qty, price);
         return;
     }
-    logf_("buy %08x x%d: charged $%lld of $%d ($%lld carried before, item variant %d)", hash, qty,
-          (long long)(price - remaining), price, (long long)total, variant);
+    logf_("buy %08x x%d: charged $%lld of $%d ($%lld carried before, item variant %d)%s", hash, qty,
+          (long long)(price - remaining), price, (long long)total, variant,
+          g_cash_how == 4 ? ", from the wallet stack the game counts (fork change)" : "");
 }
 
 /* 0.17.9: a payment, from the cash carried only (as do_buy), all or nothing. */
@@ -1069,7 +1119,8 @@ static void do_pay(uint64_t ped, int price) {
         if (take_cash(&cash[i], take)) remaining -= take;
         else if (g_state != 1) return;
     }
-    logf_("pay $%d: charged $%lld ($%lld carried before)", price, (long long)(price - remaining), (long long)total);
+    logf_("pay $%d: charged $%lld ($%lld carried before)%s", price, (long long)(price - remaining), (long long)total,
+          g_cash_how == 4 ? ", from the wallet stack the game counts (fork change)" : "");
 }
 
 /* 0.51.1 (a player: "cant buy traphouses despite having the money in buckme"): the accounts the
