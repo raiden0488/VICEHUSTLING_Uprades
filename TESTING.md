@@ -42,12 +42,17 @@ All of them compile with no new unknown globals. None has been through part 3 ye
 |---|---|---|
 | `feature/hidden-setups` | Two whole set-ups with real orders: the crew comes, one of them lands a blow and takes your things, and you get them back. Its self-test passed 19 of 19. An ordinary sale afterwards worked | A false alarm: an honest customer who stalls, brings a friend or moves the meet. Catching the customer who set you up. Whether killing one of the crew costs morality |
 | `feature/test-menu` (needs `hidden-setups`) | The self-test, and the row that makes the robbers quieter | The other rows on its pages |
+| `feature/rebind-buttons` | Nothing yet. Outside the game: the compiler, and a simulated controller and keyboard (the defaults, picking new buttons, a button already taken, keeping them) | The defaults on a controller and a keyboard. Picking new buttons in the app, and using them. That they are still set after a restart. A sale in the car with LT + Y, without the door opening |
 
 Known in `hidden-setups`:
 
 - One of the crew can turn up without a gun. A fix is being tested.
 - If you die after the robbery the meet is over, and what they took is gone. That is meant to be so.
 - The 468 recorded lines (60 MB) are not in the branch. Without them the lines show as text.
+
+Known in `rebind-buttons`: LB also opens the game's weapon wheel, and guides say X uses a health item in there, so
+LB + X (book for later) may use one. A (take an order) is also jump and the handbrake, H (later) can be the
+headlights on PC. These are 1.7.1's defaults and were left as they are. Alt + O no longer starts dealing, Ctrl + O does.
 
 ### Passed in the game
 

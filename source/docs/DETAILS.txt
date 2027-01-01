@@ -1043,6 +1043,8 @@ Controller (Xbox style pads and the DualSense; on a DualSense LB is L1, A is X, 
   A                   do what the row says
   LB + A / LB + B     with the menu closed: take / ignore a text, hand over / cancel
   LB + X              with the menu closed: book the text for later
+  LB + D-pad left     start / stop dealing (fork)
+  Fork: these, and the keys above, can be changed in the app: SPOTS, "Change the buttons".
   On foot: hold the left trigger to lock on to the customer, press Triangle / Y to sell.
   In your car, with the customer in it: hold the left trigger and press Triangle / Y to
   sell. (While the trigger is held the game's own controls are kept still, so that

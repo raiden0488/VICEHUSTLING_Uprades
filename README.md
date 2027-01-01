@@ -121,6 +121,8 @@ I / K, J / L	Up and down, previous and next page
 U	Do what the row says
 Y / N	Take or ignore a text, hand over or cancel
 H	Book the order for later
+
+In this fork LB + D-pad left starts or stops dealing, and every one of these buttons can be changed in TRAP: page SPOTS, "Change the buttons".
 ❓ If nothing shows in the game
 Run Install.bat again with the game closed. It checks and repairs the usual causes. If that does not help, open vise.log in the game's folder after starting the game:
 

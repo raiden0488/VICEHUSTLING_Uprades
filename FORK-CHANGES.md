@@ -36,6 +36,12 @@ The changes were written with the help of Claude (AI).
 - **Rival dealers from a set-up can be looted.** Most carry a small random amount of drugs, of the kinds
   common in that area, and it goes into your stash. The area lists come from player guides, not from
   the game's files. (`lib/drug_rivals.luau`)
+- **The buttons can be changed in the app**: TRAP, page SPOTS, "Change the buttons". Each action has one
+  binding for a controller and one for the keyboard, kept between sessions, and the prompts, the app and the
+  tutorial name the ones that are set (L1, Square ... on a PlayStation controller). The defaults are 1.7.1's.
+  New is LB + D-pad left: start or stop dealing. Selling on foot stays the game's own lock-on prompt.
+  (`lib/drug_keys.luau`)
+- X alone no longer sells to a customer in your car, because the game opens your door with it: LT + Y or LB + A.
 - For 5 seconds after a sale the customer takes no notice of you, then walks on. Before, some turned
   on you for standing close.
 - When you run out while posted up, a message says so, once.

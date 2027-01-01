@@ -58,7 +58,7 @@ local CONFIG = {
     -- stick-up, a rival gang's trap or a big customer with guards, a text now. F3, or on a
     -- controller hold LB (L1) and press D-pad down. false = no admin menu.
     admin = true,
-    key_admin = 0x72,        -- F3
+    -- FORK CHANGE: its buttons are in lib\drug_keys.luau, and are changed in the app (SPOTS, "Change the buttons")
     -- Set 181 ("a full duffelbag and backpack system ... wearing a backpack at past one ounce on
     -- you and past 100 grams a duffelbag that goes once the drugs are gone"): the drugs on you
     -- (the stash you carry plus the ounces in your inventory, all drugs together) put a bag on
@@ -145,8 +145,6 @@ local CONFIG = {
         duffel_flat = { name = "veh_bag_duffle_01a_sm", model = "56708eb2fd556351", bone = "f3089a5f",
             off = { -0.022, -0.037, 0.188 }, rot = { 65.4, 173.8, 24.1 }, straps = { "dbf0a6d5", "b01b8e71" } },
     },
-    pad_admin_hold = 0xC8,   -- LB / L1
-    pad_admin = 0xCC,        -- D-pad down
     -- Set 62: HEAT, 0 to 100, on the game's own police. Every sale adds to it, more for more
     -- weight and for dealing on the same corner again; being wanted adds to it; time takes it
     -- off, faster while you are off duty. COLD under 25, WARM, HOT from 50, BURNING from 75:
@@ -1741,7 +1739,6 @@ local l_kind, l_level = 0, 1     -- what is open (0 nothing, 2 the kitchen's, 3 
 local l_mode, l_drug = 1, 1      -- the kitchen: what to do (a row of ACTS), and to which drug
 local l_many = false             -- the Plug: CONFIG.bulk at a time
 local l_ask = 0                  -- drug_menu.luau asked for this one
-local l_keys = { false, false, false, false }
 local plug_near = false
 local s_name, s_price, s_left, s_count = {}, {}, {}, 0     -- what the Plug has ("S|...")
 -- Set 209 ("thats not even the right looking menu"): the game's list holds 12 rows, and with
@@ -2736,13 +2733,18 @@ local function l_back()
     end
 end
 
--- True on the tick a key goes down.
-local function l_key(i, vk, held)
-    local ok, now = pcall(vise.input.is_key_down, vk)
-    now = ok and now == true
-    local hit = now and (held or not l_keys[i])
-    l_keys[i] = now
-    return hit
+-- FORK CHANGE: true on the tick the admin menu's buttons go down (lib\drug_keys.luau).
+do
+    local K = require("drug_keys").new()
+    K.ask()
+    local function held(vk)
+        local ok, now = pcall(vise.input.is_key_down, vk)
+        return ok and now == true
+    end
+    function CONFIG.admin_hit()
+        local hits = K.poll(held, { "pad", "key" })
+        return hits.pad.admin or hits.key.admin
+    end
 end
 
 -- Set 209: drug_menu.luau asks whether the game's list can be had (it has just loaded, or a
@@ -2841,7 +2843,7 @@ local function l_step()
             elseif tick % 20 == 0 then
                 pcall(vise.events.emit, "drug_ui", "ask")
             end
-        elseif CONFIG.admin == true and (l_key(5, CONFIG.key_admin) or l_key(6, CONFIG.pad_admin) and l_key(7, CONFIG.pad_admin_hold, true)) then
+        elseif CONFIG.admin == true and CONFIG.admin_hit() then
             l_open(4)
         end
         l_ask = 0

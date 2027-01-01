@@ -12,7 +12,7 @@
 --
 -- Keys:  Y                 take the order on screen
 --        N                 ignore it
---        Ctrl+O or Alt+O   start / stop dealing
+--        Ctrl+O   start / stop dealing
 -- The same three are rows of the menu (key O, page ORDERS; see drug_menu.luau), and what
 -- this file has to say is shown by drug_ui.luau. It draws nothing itself.
 --
@@ -60,10 +60,7 @@
 
 local CONFIG = {
     enabled = true,
-    key_dealing = 0x4F,      -- O, with Ctrl or Alt held (Windows virtual-key codes)
-    key_yes = 0x59,          -- Y
-    key_no = 0x4E,           -- N
-    key_later = 0x48,        -- H: book the text on screen for later_hours on (a pad: LB + X, in drug_menu.luau)
+    -- FORK CHANGE: the keys are in lib\drug_keys.luau, and are changed in the app (SPOTS, "Change the buttons")
     later_hours = 2,
     first_order_seconds = 12,    -- from switching dealing on to the first text
     -- Set 201 ("make spaces inbetween calls longer"): 50 to 120 (was 25 to 70), and a long line
@@ -365,7 +362,8 @@ local TIER_AT = { 0, 2500, 25000, 150000 }
 local TIER_NAME = { "Corner dealer", "Ounce dealer", "Weight mover", "Kingpin" }
 local TIER_SELLS = { "grams", "ounces", "pounds", "kilos" }
 local TIER_FIRST = { 1, 6, 9, 12 }
-local MODIFIERS = { 0x11, 0xA2, 0xA3, 0x12, 0xA4, 0xA5 }   -- Ctrl and Alt
+local KEYS = require("drug_keys").new()      -- FORK CHANGE: the buttons can be changed in the app
+KEYS.ask()
 -- Set 148 ("a tutorial overhaul so people know what they unlocked"): what each level opens up
 -- (drug_plug.luau's stock and corners, its bodyguards, drug_cook.luau's workers), said once
 -- when you reach it, with what the next one needs.
@@ -414,7 +412,6 @@ local sales, earned = 0, 0
 local tier = 1             -- your reputation tier, from the dollars earned
 local rep_news = true      -- drug_plug.luau has not been told the tier yet
 local want = nil           -- what the menu asked for: "deal", "yes" or "no"
-local was_o, was_y, was_n, was_h = false, false, false, false
 local dirty = true         -- the screen scripts need telling
 local job_who, job_drug = "", ""   -- the order under way: who, and "drug=grams"
 local risk, risk_text = 0, nil     -- the plugin's last word on trouble; what to say about it next
@@ -570,14 +567,6 @@ local function down(key)
     return ok and value == true
 end
 
-local function modifier_down()
-    for _, key in MODIFIERS do
-        if down(key) then
-            return true
-        end
-    end
-    return false
-end
 
 -- The pause before the next text: shorter the more people have your number (6 = as it was,
 -- 3 or fewer twice as long, 24 or more a quarter).
@@ -1985,22 +1974,16 @@ end
 local function wanted()
     local act = want
     want = nil
-    local o = down(CONFIG.key_dealing)
-    local y = down(CONFIG.key_yes)
-    local n = down(CONFIG.key_no)
-    local h = down(CONFIG.key_later)
-    if o and not was_o then
-        if modifier_down() then
-            act = "deal"
-        end
-    elseif offer ~= nil and y and not was_y then
+    local hit = KEYS.poll(down, { "key" }).key      -- FORK CHANGE (the controller's: drug_menu.luau)
+    if hit.deal then
+        act = "deal"
+    elseif offer ~= nil and hit.take then
         act = "yes"
-    elseif offer ~= nil and n and not was_n then
+    elseif offer ~= nil and hit.no then
         act = "no"
-    elseif offer ~= nil and h and not was_h then
+    elseif offer ~= nil and hit.later then
         act = "later|" .. CONFIG.later_hours
     end
-    was_o, was_y, was_n, was_h = o, y, n, h
     return act
 end
 

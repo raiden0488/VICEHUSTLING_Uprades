@@ -10,7 +10,7 @@
 --   O         closes what is open     I / K   up / down     J / L   previous / next page
 --   U         do what the row says; with nothing open: the Plug's menu
 --
--- With a controller (buttons in CONFIG; on a DualSense LB is L1, LT L2, A Cross, B Circle,
+-- With a controller (the defaults of lib\drug_keys.luau; on a DualSense LB is L1, LT L2, A Cross, B Circle,
 -- Y Triangle):
 --   B                  close what is open
 --   D-pad              up / down, previous / next page        A   do what the row says
@@ -25,7 +25,7 @@
 
 local CONFIG = {
 	enabled = true,
-	key_menu = 0x4F,      -- O (Windows virtual-key codes)
+	key_menu = 0x4F,      -- O, as the drawn prompt names it (Windows virtual-key codes)
 	key_up = 0x49,        -- I
 	key_down = 0x4B,      -- K
 	key_left = 0x4A,      -- J
@@ -51,16 +51,15 @@ local CONFIG = {
 	prompt_y = 0.8155,    -- top, both as parts of the screen's height
 	pad = true,           -- the controller; false switches it off
 	kb_move = { 0x57, 0x41, 0x53, 0x44, 0x01, 0x02 },   -- set 189z11: W A S D and the mouse's two buttons: the keyboard is in use
-	pad_hold = 0xC8,      -- LB: held for "open" and for answering with the menu closed
-	pad_menu = 0xCE,      -- D-pad right (with LB held)
+	-- FORK CHANGE: the buttons that answer, sell, cancel and close are in lib\drug_keys.luau, and are
+	-- changed in the app: page SPOTS, "Change the buttons".
+	pad_hold = 0xC8,      -- LB: while it is held the D-pad turns no page
 	pad_up = 0xCB,        -- D-pad. Windows' gamepad key codes: A 0xC3, B 0xC4, X 0xC5, Y 0xC6,
 	pad_down = 0xCC,      -- RB 0xC7, LB 0xC8, LT 0xC9, RT 0xCA, D-pad up 0xCB, down 0xCC,
 	pad_left = 0xCD,      -- left 0xCD, right 0xCE, Menu 0xCF, View 0xD0, left stick 0xD1,
 	pad_right = 0xCE,     -- right stick 0xD2
-	pad_yes = 0xC3,       -- A: select; with LB and the menu closed: take the order, hand over
-	pad_no = 0xC4,        -- B: close; with LB and the menu closed: ignore the text, cancel
-	pad_later = 0xC5,     -- X (Square): with LB and the menu closed: book the text for later (the
-	                      -- time last chosen on ORDERS, 2 hours on at first)
+	pad_yes = 0xC3,       -- A: select; picks a row (answering and selling: lib\drug_keys.luau)
+	pad_no = 0xC4,        -- B: close
 	-- Set 238 ("Change the keybinds for accepting calls to just X"): with the menu closed, A (Cross)
 	-- alone takes a customer's text or call. A is also the game's sprint, so a press counts only
 	-- once the text has been up take_wait seconds and A had been let go take_gap seconds (sprint
@@ -331,7 +330,6 @@ do
 end
 set_scale(2, 40, 484)   -- until drug_ui.luau says where and how big
 local COMPASS = { "north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west" }
-local MODIFIERS = { 0x11, 0xA2, 0xA3, 0x12, 0xA4, 0xA5 } -- Ctrl and Alt
 local PAGES = { "ORDERS", "STASH", "SPOTS", "LINE", "TURF WARS" }
 local PW, PH = 248, 416                       -- the drawn phone's size, at scale 1
 -- On the game's phone the app's page is 230 wide (from 9 to 239) and as tall as that
@@ -653,6 +651,11 @@ inbox.enc = (function()
 	return false
 end)()
 
+-- FORK CHANGE: the buttons, and the rows that change them (lib\drug_keys.luau). inbox.kb: that list is open;
+-- inbox.kp: it shows the controller's; inbox.hits: what was pressed in this tick.
+inbox.BK = require("drug_keys").new()
+inbox.BK.keep()
+inbox.hits = inbox.BK.hits
 -- What is drawn; built in rebuild(), only when something changed.
 local r_icon, r_label, r_value, r_cmd, r_dim, rows = {}, {}, {}, {}, {}, 0
 local note1, note2, note1r, note2r, frac = "", "", "", "", -1
@@ -1079,8 +1082,7 @@ local function page_orders(turf)
 		local a, b = string.match(inbox.Y, "^Y|([^|]*)|([^|]*)")
 		note1, note2r, frac = a or tier_name, b or "", -1
 	end
-	local yes, no = use_pad and P("LB+A") or "Y", use_pad and P("LB+B") or "N"
-	local take = (use_pad and CONFIG.take_lone ~= false) and P("A") or yes      -- set 238
+	local yes, no, take = inbox.BK.label("sell", use_pad, ps), inbox.BK.label("no", use_pad, ps), inbox.BK.label("take", use_pad, ps)      -- FORK CHANGE
 	row(AT.text, dealing and "Stop dealing" or "Start dealing", dealing and "ON" or "OFF", "o|deal")
 	-- Set 200 ("select on the app post up"): drug_orders.luau says "U|<posted 0/1>|<on your corner 0/1>".
 	local posted = string.sub(inbox.U or "", 3, 3) == "1"
@@ -1153,6 +1155,18 @@ local function page_spots()
 		row(AT.pot, name, can == "2" and n .. " m" or can == "3" and "here" or money(tonumber(n)), "p|" .. word, can == "0")
 	end
 	row(AT.dot, "Tutorial on / off", "", "t|tut")
+	row(AT.dot, "Change the buttons", "", "ui|keys")      -- FORK CHANGE
+end
+-- FORK CHANGE: the list behind "Change the buttons", on the page SPOTS.
+inbox.page_keys = function()
+	local K, slot = inbox.BK, inbox.kp and "pad" or "key"
+	note1, note1r = "Buttons", inbox.kp and "controller" or "keyboard"
+	note2 = K.note ~= "" and K.note or "Pick one, then press the new ones."
+	row(AT.dot, "Show the " .. (inbox.kp and "keyboard" or "controller"), "", "ui|key|swap")
+	for _, a in K.ACTIONS do
+		row(AT.dot, a.name, K.picking() == a.id and "..." or K.label(a.id, inbox.kp, ps), "ui|key|" .. slot .. "|" .. a.id)
+	end
+	row(AT.dot, "Back to how they came", "", "ui|key|reset")
 end
 
 -- The phone, LINE: who has your number, their drug, loyalty (0 to 10) and what they bought.
@@ -1240,6 +1254,9 @@ local function rebuild()
 		page_orders()
 	elseif page == 2 then
 		page_stash()
+	elseif page == 3 and inbox.kb then      -- FORK CHANGE
+		inbox.page_keys()
+		foot = use_pad and P("D-pad move   A change   B back") or "I K move   U change   O back"
 	elseif page == 3 then
 		page_spots()
 	elseif page == 4 then
@@ -1288,6 +1305,17 @@ local function use(i)
 		mode = mode % #MODES + 1
 	elseif cmd == "ui|many" then
 		many = not many
+	elseif string.sub(cmd, 1, 6) == "ui|key" then      -- FORK CHANGE
+		local K, slot, id = inbox.BK, string.match(cmd, "^ui|key|(%a+)|?(%a*)$")
+		if cmd == "ui|keys" then
+			inbox.kb, inbox.kp, K.note, sel = true, use_pad, "", 1
+		elseif slot == "swap" then
+			inbox.kp, K.note = not inbox.kp, ""
+		elseif slot == "reset" then
+			K.reset()
+		else
+			K.pick(id, slot, inbox.secs())
+		end
 	elseif inbox.enc and string.sub(cmd, 1, 7) == "ui|enc|" then      -- FORK CHANGE: his texts, on the last one
 		inbox.enc.open(string.sub(cmd, 8))
 		sel = 9999
@@ -1939,10 +1967,34 @@ local function choose(pad, up, dn, go)
 	end
 end
 
+-- FORK CHANGE: new buttons are being picked: nothing else listens, until all of them are let go.
+inbox.pick_keys = function()
+	if inbox.BK.picking() == nil then
+		return false
+	end
+	local note = inbox.BK.note
+	if inbox.BK.pick_step(down, inbox.secs()) then
+		for i = 1, 11 do
+			was[i] = true
+		end
+	end
+	if inbox.sl then
+		inbox.sl.take(false, false, tick)
+	end
+	if use_pad or inbox.kp then
+		down(CONFIG.pad_block + (veh and 1 or 0))
+	end
+	dirty = dirty or note ~= inbox.BK.note or inbox.BK.picking() == nil
+	return true
+end
 local function keys()
 	-- The controller's buttons are Windows' gamepad key codes, which the plugin answers;
 	-- without it (or with CONFIG.pad off) they are never down.
 	local pad = CONFIG.pad == true
+	inbox.BK.poll(down, pad and { "pad", "key" } or { "key" })      -- FORK CHANGE
+	if inbox.pick_keys() then
+		return
+	end
 	local hold = pad and down(CONFIG.pad_hold)
 	local p_up, p_dn = pad and down(CONFIG.pad_up), pad and down(CONFIG.pad_down)
 	local p_left, p_right = pad and pressed(CONFIG.pad_left, 5), pad and pressed(CONFIG.pad_right, 6)
@@ -1956,10 +2008,7 @@ local function keys()
 	elseif pad and was.a_up == nil then
 		was.a_up = inbox.secs()
 	end
-	local p_menu = p_right
-	if CONFIG.pad_menu ~= CONFIG.pad_right then
-		p_menu = pad and pressed(CONFIG.pad_menu, 9)
-	end
+	local p_menu = pad and inbox.hits.pad.app and not (open and inbox.kb)      -- FORK CHANGE
 	local k_use = pressed(CONFIG.key_use, 4)
 	-- With the Plug, with nothing open, left trigger held + Y / Triangle opens his menu, and so
 	-- does U (see also ask_plug). A kitchen's opens only from its stove's prompt (ask_kitchen).
@@ -1979,7 +2028,7 @@ local function keys()
 			.. (gp and ", prompt up" or ", no prompt") .. (p_app and ": the app opens" or ": nothing opens"))
 	end
 	local with_pad = use_pad
-	if hold or p_up or p_dn or p_left or p_right or p_a or p_b or p_y or pad and (down(0xC9) or down(0xCA)) then
+	if hold or p_up or p_dn or p_left or p_right or p_a or p_b or p_y or pad and inbox.BK.any() or pad and (down(0xC9) or down(0xCA)) then
 		with_pad = true
 	end
 	-- Set 189z11 ("excepting a order on mouse and keyboard you dont need to press l1"): the hints
@@ -1994,15 +2043,9 @@ local function keys()
 	end
 
 	local toggle = false
-	if pressed(CONFIG.key_menu, 1) then
-		local modifier = false
-		for _, key in MODIFIERS do
-			modifier = modifier or down(key)
-		end
-		if not modifier then
-			toggle, with_pad, kb = true, false, true
-		end
-	elseif (hold and p_menu) or (open and p_b) then
+	if inbox.hits.key.app then      -- FORK CHANGE: was O itself, without Ctrl or Alt
+		toggle, with_pad, kb = true, false, true
+	elseif p_menu or (open and p_b) then
 		toggle = true
 	end
 	if toggle and open and pick > 0 then
@@ -2015,6 +2058,9 @@ local function keys()
 		for i, p in inbox.enc.people() do
 			sel = p.who == who and i or sel
 		end
+	end
+	if toggle and open and kind == 1 and page == 3 and inbox.kb then      -- FORK CHANGE: from the buttons back to SPOTS
+		toggle, inbox.kb, dirty, sel = false, false, true, 1
 	end
 	-- O and LB + D-pad right close whatever is open, and without a tile open the app (phone out).
 	if toggle and open then
@@ -2049,7 +2095,12 @@ local function keys()
 		was[2], was[3] = false, false
 		-- Answering without the phone: LB + A / LB + B, and LB + X books the text for later.
 		-- Set 238: A alone takes a text (see CONFIG.take_lone); the order under way stays LB + A.
-		if p_a and not hold and offer_on and CONFIG.take_lone ~= false then
+		-- FORK CHANGE: the buttons as they are set (lib\drug_keys.luau); a button alone keeps the rules of set 238.
+		local hit = inbox.hits.pad
+		if not pad then
+			return
+		elseif hit.take == "one" and offer_on and CONFIG.take_lone ~= false then
+			a_gap = inbox.BK.default("take") and a_gap or 9      -- (the rule is about sprinting with A)
 			if a_gap >= CONFIG.take_gap and inbox.secs() - (was.o_at or 0) >= CONFIG.take_wait and tick - (was.busy or -999) > 120 then
 				send("o|yes")
 			elseif (was.alog or 0) < 6 then
@@ -2057,10 +2108,19 @@ local function keys()
 				vise.log(TAG .. "A alone did not take the text: " .. (tick - (was.busy or -999) <= 120 and "the cook or a piece being put down has A"
 					or a_gap < CONFIG.take_gap and "A was pressed again too soon (sprinting?)" or "the text only just came"))
 			end
-		elseif hold and (p_a or p_b) and (offer_on or job_on) then
-			send(offer_on and (p_a and "o|yes" or "o|no") or (p_a and "d|quick" or "d|cancel"))
-		elseif pressed(CONFIG.pad_later, 11) and hold and offer_on then
+		elseif hit.take and hit.take ~= "one" and offer_on then
+			send("o|yes")
+		elseif hit.no and (offer_on or job_on) then
+			send(offer_on and "o|no" or "d|cancel")
+		elseif hit.later and offer_on then
 			send("o|later|" .. (inbox.lh or 2))
+		elseif (hit.sell == "two" or hit.sell and not inbox.BK.default("sell")) and job_on and not offer_on then      -- (LT + Y: drug_dropoff.luau)
+			send("d|quick")
+		elseif hit.deal then
+			send("o|deal")
+		end
+		if offer_on and inbox.BK.guard(down, { "take", "later", "no" }) then      -- these presses are not the game's
+			down(veh and CONFIG.pad_block + 1 or down(0x9D) and 0xBA or CONFIG.pad_block)
 		end
 		return
 	end
@@ -2084,12 +2144,12 @@ local function keys()
 	-- (Only the phone has pages.)
 	if pressed(CONFIG.key_left, 2) or (p_left and not hold) then
 		if kind == 1 then
-			page, sel, dirty = (page - 2) % #PAGES + 1, 1, true
+			page, sel, dirty, inbox.kb = (page - 2) % #PAGES + 1, 1, true, false
 			if inbox.enc then inbox.enc.close() end      -- FORK CHANGE
 		end
 	elseif pressed(CONFIG.key_right, 3) or (p_right and not hold) then
 		if kind == 1 then
-			page, sel, dirty = page % #PAGES + 1, 1, true
+			page, sel, dirty, inbox.kb = page % #PAGES + 1, 1, true, false
 			if inbox.enc then inbox.enc.close() end      -- FORK CHANGE
 		end
 	elseif k_use or p_a then

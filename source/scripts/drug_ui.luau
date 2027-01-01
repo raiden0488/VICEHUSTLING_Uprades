@@ -867,6 +867,16 @@ local function P(s)
     return ps and (string.gsub(s, "%f[%w]%u%u?%f[%W]", PS)) or s
 end
 
+-- FORK CHANGE: the buttons as they are set in the app (lib\drug_keys.luau).
+CONFIG.KEYS = require("drug_keys").new()
+CONFIG.KEYS.changed = function()
+    news = true
+end
+CONFIG.KEYS.ask()
+local function KEY(id)
+    return CONFIG.KEYS.label(id, pad, ps)
+end
+
 -- Up to three messages are on screen, the oldest on top; each stays about eleven seconds.
 local toasts, toast_left, toast_n = {}, {}, 0
 
@@ -1182,25 +1192,22 @@ end
 local function build_card()
     if CONFIG.BOX then      -- FORK CHANGE
         if offer_on then
-            CONFIG.BOX.order(o_who, rings(), o_line, o_what, o_where, pad and { "TAKE", P("A"), "LATER", P("LB+X"), "IGNORE", P("LB+B") }
-                or { "TAKE", "Y", "LATER", "H", "IGNORE", "N" })
+            CONFIG.BOX.order(o_who, rings(), o_line, o_what, o_where, { "TAKE", KEY("take"), "LATER", KEY("later"), "IGNORE", KEY("no") })
         else
             CONFIG.BOX.order(nil)
         end
         -- he sits in your car: what to press (the game's own prompt is made but does not show in a car)
         if job_on and job_there == 5 and not job_paying then
-            CONFIG.BOX.ride(OBJ.who, string.gsub(j_what, " for .*$", "") .. ", " .. j_price, pad and { "SELL", P("X"), "OR", P("LB+A"), "CANCEL", P("LB+B") }
-                or { "SELL", "Y", "CANCEL", "N" })
+            CONFIG.BOX.ride(OBJ.who, string.gsub(j_what, " for .*$", "") .. ", " .. j_price, { "SELL", KEY("sell"), "CANCEL", KEY("no") })
         else
             CONFIG.BOX.ride(nil)
         end
     end
-    local yes, no = pad and P("LB+A") or "Y", pad and P("LB+B") or "N"
-    local take = pad and P("A") or "Y"      -- set 238: a text is taken with A alone
-    chip = pad and P("MENU  LB+Right") or "MENU  O"
+    local yes, no, take = KEY("sell"), KEY("no"), KEY("take")      -- FORK CHANGE
+    chip = "MENU  " .. KEY("app")
     if offer_on then
         c1, c2 = o_who .. ": " .. o_line, o_what .. "    " .. o_where
-        c3 = "TAKE IT " .. take .. "   LATER " .. (pad and P("LB+X") or "H") .. "   IGNORE " .. no
+        c3 = "TAKE IT " .. take .. "   LATER " .. KEY("later") .. "   IGNORE " .. no
         if o_card then
             c1, c2 = o_who .. "    " .. o_what, o_where
         end
@@ -1214,7 +1221,7 @@ local function build_card()
         elseif job_there == 1 or job_there == 5 then
             c3 = "HAND OVER  " .. yes .. "        CANCEL  " .. no
         elseif job_there == 4 then
-            c3 = (pad and P("SELL  hold LT on them, press Y") or "HAND OVER  Y") .. "        CANCEL  " .. no
+            c3 = (pad and P("SELL  hold LT on them, press Y") or "HAND OVER  " .. yes) .. "        CANCEL  " .. no
         elseif job_there == 2 then
             c3 = "Get out and walk up.        CANCEL  " .. no
         elseif job_there == 3 then
@@ -1347,12 +1354,10 @@ local function objective()
             text = "Get out and walk up to " .. OBJ.who
         elseif job_there == 3 then
             text = OBJ.who .. " is coming over to your car"
-        elseif pad and job_there == 5 then      -- FORK CHANGE: drug_dropoff.luau shows the game's prompt for it
-            text = P("Press X to sell to") .. " " .. OBJ.who
-        elseif pad and (job_there == 4 or job_there == 5) then
-            text = P("Hold LT") .. (job_there == 4 and " on " .. OBJ.who or "") .. P(" and press Y to sell")
+        elseif pad and job_there == 4 then
+            text = P("Hold LT") .. " on " .. OBJ.who .. P(" and press Y to sell")
         else
-            text = "Press " .. (pad and P("LB+A") or "Y") .. " to hand it over to " .. OBJ.who
+            text = "Press " .. KEY("sell") .. " to hand it over to " .. OBJ.who      -- FORK CHANGE
         end
     end
     if text == OBJ.text then
@@ -1597,7 +1602,7 @@ local function text_in()
             -- the small card: the words, how far, and the two buttons (the drawn card had them)
             -- (set 127: all three ways, whether the prompts are up or not)
             card_id = notice("card", title, CONFIG.order_native and string.sub(o_line .. " (" .. o_where .. ") "
-                .. (pad and P("A take, LB+X later, LB+B ignore.") or "Y take, H later, N ignore."), 1, 250) or o_line, 14)
+                .. (KEY("take") .. " take, " .. KEY("later") .. " later, " .. KEY("no") .. " ignore."), 1, 250) or o_line, 14)
         end
         o_card = card_id ~= nil
         if o_card and CONFIG.text_sound and type(vise.audio) == "table" then
@@ -2140,7 +2145,7 @@ local function tut_text(shown)
     elseif n == 6 then
         s = "TRAP, ORDERS: \"Start dealing\". Customers start texting you."
     elseif n == 7 then
-        s = "when a customer texts (your phone rings), accept with " .. B("A", "Y") .. "."
+        s = "when a customer texts (your phone rings), accept with " .. KEY("take") .. "."
     elseif n == 8 then
         s = "follow the $ on your map, " .. LT .. " the customer and press " .. Y .. " to hand it over."
     elseif n == 9 then
@@ -2185,7 +2190,7 @@ local function tut_text(shown)
             .. ", supply them: " .. LT .. " their men and press " .. Y .. ", \"Find the boss\". After a few one tells you: he goes on your map and GPS."
     elseif n == 26 then
         s = "you can sell from your car: stop beside the customer and they get in. No time for a text? "
-            .. B("Hold LB + X", "H") .. " books it for later."
+            .. KEY("later") .. " books it for later."
     elseif n == 27 then
         s = "TRAP, STASH: the grams on you; press a drug and customers stop (or start) asking for it. "
             .. "TRAP, LINE: everyone with your number and how they stand with you, from new to family."      -- set 239

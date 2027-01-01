@@ -8,8 +8,7 @@
 
 local CONFIG = {
 	enabled = true,
-	key_yes = 0x59,          -- Y (Windows virtual-key codes)
-	key_no = 0x4E,           -- N
+	-- FORK CHANGE: the keys are in lib\drug_keys.luau, and are changed in the app (SPOTS, "Change the buttons")
 	delivery_seconds = 360,      -- how long a customer waits at the drop-off
 	handover_range = 6.0,        -- metres from the drop-off that count as "there"
 	customer_ped = true,         -- a customer stands at the drop-off (needs drug-inv.asi 0.5)
@@ -19,12 +18,11 @@ local CONFIG = {
 	cust_off = 0x99,             -- the helper plugin's "no customer will be made" (0 = not asked)
 	car = true,                  -- stop a car near him and he gets in (needs drug-inv.asi 0.9)
 	car_range = 15.0,            -- how near the car has to stop, in metres
-	-- With the customer in your car: car_aim held (0xC9, the left trigger) and car_sell pressed
-	-- (0xC6, Triangle / Y) hands over. 0 for car_sell = only the quick button and the menu.
+	-- With the customer in your car: the left trigger held and Triangle / Y pressed hands over
+	-- (lib\drug_keys.luau has the buttons). car_sell = false: only the quick button and the menu.
 	-- While the trigger is held with him in the car, car_hold (the helper plugin's 0xDA) keeps
 	-- the game's own controls still, or Triangle would have you get out. 0 = they stay on.
-	car_aim = 0xC9,
-	car_sell = 0xC6,
+	car_sell = true,
 	car_hold = 0xDA,
 	-- Selling by locking on. The helper plugin answers these two key codes: lock_alive is "down"
 	-- while it can tell a lock-on; lock_key, asked while you stand with the customer, puts the
@@ -247,8 +245,6 @@ local last_d = nil               -- how far the drop-off was a tick ago: a jump 
 local ride = nil
 local released = false           -- a ped left over from before this load has been sent off
 local want = nil                 -- what the menu asked for: "hand", "way" or "cancel"
-local was_y, was_n = false, false
-local was_tri = false            -- Triangle / Y last tick, with the customer in your car
 local dirty = true               -- the screen scripts need telling
 
 -- Handlers only take note; the tick does the work.
@@ -303,6 +299,8 @@ end)
 pcall(vise.events.on, "drug_stash", function(text)
 	stash_text = text
 end)
+CONFIG.KEYS = require("drug_keys").new()      -- FORK CHANGE (in CONFIG: this file is near its limit of locals)
+CONFIG.KEYS.ask()
 pcall(vise.events.on, "drug_cmd", function(text)
 	if text == "d|cut" then            -- FORK CHANGE: BuckMe's cut on or off
 		CONFIG.cut_flip()
@@ -906,7 +904,7 @@ local function hand_over(ped, quick)
 	end
 	local have = type(stash_text) == "string" and tonumber(string.match(stash_text, job.name .. "=(%d+)")) or nil
 	if have ~= nil and have < job.qty then
-		say("You no longer have " .. job.qty .. " g of " .. job.name .. " in the stash. N cancels the order.")
+		say("You no longer have " .. job.qty .. " g of " .. job.name .. " in the stash. " .. CONFIG.KEYS.label("no", false) .. " cancels the order.")
 		return
 	end
 	if job.cop and not trouble() then
@@ -1660,27 +1658,14 @@ local function run_job(ped)
 		lock_look()
 	end
 	-- The customer sits in your car: the left trigger held and Triangle / Y pressed sells.
-	-- FORK CHANGE: the game's own prompt "Sell" (X / Square) shows from a second after he got in
-	if ride ~= nil and not ride.failed and ride.seated and not real then
-		ride.sat = ride.sat or tick
-		local ask = tick - ride.sat > TPS
-		local hit = STREET ~= nil and STREET.car ~= nil and STREET.car.sell(ask, "input_frontend_x")
-		local x = down(0xC5) and not down(0xC8)
-		hit = hit or (ask and x and ride.was_x == false)
-		ride.was_x = x
-		if hit then
-			hand_over(ped)
-			return
-		end
-	end
-	if ride ~= nil and not ride.failed and ride.seated and CONFIG.car_sell ~= 0 then
-		local aim, tri = down(CONFIG.car_aim), down(CONFIG.car_sell)
-		if aim and CONFIG.car_hold ~= 0 then
+	-- FORK CHANGE: X alone no longer sells here: the game opens your door with it.
+	if ride ~= nil and not ride.failed and ride.seated and CONFIG.car_sell then
+		-- FORK CHANGE: the buttons as they are set (other ones than these: drug_menu.luau sends "d|quick")
+		local K = CONFIG.KEYS
+		if CONFIG.car_hold ~= 0 and K.guard(down, { "sell" }) then
 			down(CONFIG.car_hold)
 		end
-		local hit = aim and tri and not was_tri
-		was_tri = tri
-		if hit then
+		if K.default("sell") and K.hits.pad.sell and K.hits.pad.sell ~= "two" then
 			hand_over(ped)
 			return
 		end
@@ -1725,7 +1710,7 @@ end
 -- (the left trigger and Triangle / Y).
 local function stage()
 	if ride ~= nil and not ride.failed then
-		return ride.seated and (CONFIG.car_sell ~= 0 and "5" or "1") or "3"
+		return ride.seated and (CONFIG.car_sell and "5" or "1") or "3"
 	end
 	return at_spot and (on_foot and (lock and "4" or "1") or "2") or "0"
 end
@@ -1882,16 +1867,14 @@ vise.on_tick(function()
 			vise.log(TAG .. "turf: " .. tostring(e))
 		end
 	end
-	local y = down(CONFIG.key_yes)
-	local n = down(CONFIG.key_no)
+	local hit = CONFIG.KEYS.poll(down, { "pad", "key" }).key      -- FORK CHANGE
 	local act = want
 	want = nil
-	if y and not was_y then
+	if hit.sell then
 		act = "hand"
-	elseif n and not was_n then
+	elseif hit.no then
 		act = "cancel"
 	end
-	was_y, was_n = y, n
 
 	if (arrest ~= nil or taken ~= nil) and job == nil and tick % 15 == 6 then       -- set 203 (with an order under way its own tick reads where you are)
 		local ok, ped = pcall(N, "PLAYER::PLAYER_PED_ID", "->h")
