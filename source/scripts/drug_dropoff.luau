@@ -254,6 +254,12 @@ local dirty = true               -- the screen scripts need telling
 pcall(vise.events.on, "drug_job", function(text)
 	job_note = text
 end)
+pcall(vise.events.on, "drug_job_model", function(text)      -- FORK CHANGE: he looks like the people there (drug_orders.luau)
+	local who, model = string.match(tostring(text), "^(.-)|(%x+)$")
+	if job ~= nil and job.who == who and #model == 16 and customer_asked < 0 then
+		job.model = model
+	end
+end)
 local walk_note = false          -- set 200: the order that comes next is a walk-up
 local taken = nil                  -- set 207: the officer who has your drugs: { him, who, name, qty, t0, down, told }
 local arrest = nil               -- set 203: the officer you sold to: { who, x, y, z, him, t0, tries, sent, on, chase }
