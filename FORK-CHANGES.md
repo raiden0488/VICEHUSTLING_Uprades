@@ -82,10 +82,10 @@ The changes were written with the help of Claude (AI).
   or call off a chase. His habit is the risk. (`drug_badge.luau`, `lib/drug_badge_help.luau`, small
   hooks in `lib/drug_raids.luau` and `lib/drug_snitch.luau`)
 
-## An option for BuckMe
+## BuckMe takes a cut
 
-- **BuckMe's cut**: a row in TRAP, below "Cash to BuckMe", lets the app keep 10% of the cash you send it.
-  It is off until you turn it on. The percentage is `buckme_cut` in `drug_dropoff.luau`.
+- **BuckMe keeps 10% of the cash you send it.** This is on by default and **can be turned off**: use the
+  "BuckMe's cut" row in TRAP, below "Cash to BuckMe". Your choice is saved. The percentage is `buckme_cut` in `drug_dropoff.luau`.
 
 ## Fixes
 

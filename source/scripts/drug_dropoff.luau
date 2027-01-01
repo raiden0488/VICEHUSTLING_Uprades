@@ -624,8 +624,8 @@ end)
 -- all of it is in the bank. Key code 0xE8 from the plugin: moved; 0x07: not.
 local BANK = nil            -- { left = dollars still to move, moved, ask = { n, t } }
 -- FORK CHANGE: when this is on, BuckMe keeps
--- CONFIG.buckme_cut percent of what you send. Off until you switch it on in the TRAP app (below "Cash to BuckMe"; "d|cut"), saved.
-local CUT = { on = select(2, pcall(CONFIG.sv_get, "buckme_cut")) == "on" }
+-- CONFIG.buckme_cut percent of what you send. On until you switch it off in the TRAP app (below "Cash to BuckMe"; "d|cut"), saved.
+local CUT = { on = select(2, pcall(CONFIG.sv_get, "buckme_cut")) ~= "off" }
 function CUT.of(n)
 	return CUT.on and math.floor(n * CONFIG.buckme_cut / 100 + 0.5) or 0
 end
