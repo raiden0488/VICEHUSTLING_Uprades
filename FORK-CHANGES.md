@@ -93,8 +93,9 @@ The changes were written with the help of Claude (AI).
 - Honest customers sometimes stall too, bring a friend or move the meet, so none of it is proof.
 - Orders of a pound or more and trusted customers are never a set-up. `on = false` at the top of the file
   brings back the original trap.
-- **Robbers and customers speak**, with recorded lines played from where they stand. The 468 sound files
-  (60 MB) are not in this repository yet; without them the lines show as text. (`lib/drug_voices.luau`)
+- **Robbers and customers speak**, with recorded lines played from where they stand. The voices are optional:
+  with the [voice pack](https://github.com/raiden0488/VICEHUSTLING_Uprades/tree/setup-voices) (468 files, a 51 MB
+  download kept on its own branch) you hear them, and without it the same lines show as text. (`lib/drug_voices.luau`)
 
 ## BuckMe takes a cut
 

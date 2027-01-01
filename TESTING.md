@@ -50,7 +50,7 @@ Known in `hidden-setups`:
 
 - When an honest customer moves the meet, it is hard to tell on the map that it moved.
 - If you die after the robbery the meet is over, and what they took is gone. That is meant to be so.
-- The 468 recorded lines (60 MB) are not in the branch. Without them the lines show as text.
+- The recorded lines are optional and are a separate download, on the branch `setup-voices`. Without them the lines show as text.
 
 ### Passed in the game
 
