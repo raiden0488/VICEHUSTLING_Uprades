@@ -97,15 +97,29 @@ The changes were written with the help of Claude (AI).
 
 ## What has been tested
 
-Seen working in the game: the handshake, the spoken refusals, the lines customers say as they walk up,
-the quiet seconds after a sale, police calls by area, dealing carrying on after a reload, a sale in
-your own car, the box on the left, looting rival dealers for drugs, and the Plug's first call.
+**Seen working in the game**
 
-Not yet seen in the game: a robbery by a walk-up customer, a sale at a driver's window (a driver has
-pulled over and stopped), X to sell in your car, the rule that a sale needs a
-witness, no samples for story characters, breaking down half
-and skimmed bricks, customers who look like the area, BuckMe's cut, looting
-a walk-up robber, the message when you run out, and the crooked cop past his introduction. These were only tested outside the game.
+- The handshake, the spoken refusals and the lines customers say as they walk up
+- The quiet seconds after a sale
+- Police calls by area after a refused sample
+- Dealing carrying on after a script reload
+- A sale in your own car
+- The box on the left
+- Looting rival dealers for drugs
+- The Plug's first call
+
+**Not fully tested** (only tried outside the game so far)
+
+- A robbery by a walk-up customer, and looting him to get your things back
+- A sale at a driver's window (a driver has pulled over and stopped)
+- X to sell in your car
+- Police reacting to a sale only when somebody saw it
+- No samples for story characters
+- Breaking down half and skimmed bricks
+- Customers who look like the area
+- BuckMe's cut
+- The message when you run out
+- The crooked cop past his introduction
 
 The changes were played inside a personal setup that also has other mods, with other buttons; this
 cleaned-up copy keeps sylvester's buttons and has not itself been run in the game.
