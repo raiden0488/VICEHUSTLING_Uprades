@@ -82,6 +82,20 @@ The changes were written with the help of Claude (AI).
   or call off a chase. His habit is the risk. (`drug_badge.luau`, `lib/drug_badge_help.luau`, small
   hooks in `lib/drug_raids.luau` and `lib/drug_snitch.luau`)
 
+## Set-ups by a hidden crew
+
+- **A texted order can be a set-up by the local gang.** Two or three of that area's gang wait out of the way
+  while the customer stalls, then walk over and the guns come out. Nothing is taken from a distance: one of
+  them has to land a blow on you, or you die. (`lib/drug_setup.luau`)
+- Hit one of them, shoot or draw a gun and all of them attack. Put down the one who took your things, marked
+  in red, and loot him to get everything back.
+- The customer who set you up runs. Catch him and he pays you off; he is fast, so that is rare.
+- Honest customers sometimes stall too, bring a friend or move the meet, so none of it is proof.
+- Orders of a pound or more and trusted customers are never a set-up. `on = false` at the top of the file
+  brings back the original trap.
+- **Robbers and customers speak**, with recorded lines played from where they stand. The 468 sound files
+  (60 MB) are not in this repository yet; without them the lines show as text. (`lib/drug_voices.luau`)
+
 ## BuckMe takes a cut
 
 - **BuckMe keeps 10% of the cash you send it.** This is on by default and **can be turned off**: use the
@@ -110,6 +124,8 @@ Each change also has a branch of its own. What a branch has to pass, and how far
 - The box on the left
 - Looting rival dealers for drugs
 - Gang street deals in alleys, out of sight (from the log)
+- Set-ups by a hidden crew: the robbery, fighting back, looting your things back, and honest customers who stall,
+  bring a friend or move the meet
 - The Plug's first call
 
 **Not fully tested** (only tried outside the game so far)
@@ -124,6 +140,7 @@ Each change also has a branch of its own. What a branch has to pass, and how far
 - BuckMe's cut
 - The message when you run out
 - The crooked cop past his introduction
+- Catching the customer who set you up (simulator only)
 
 The changes were played inside a personal setup that also has other mods, with other buttons; this
 cleaned-up copy keeps sylvester's buttons and has not itself been run in the game.
@@ -138,6 +155,7 @@ copy the contents of `scripts` here over it. The wallet fix needs `plugin/drug_i
 
 - The Plug's calls (`drug_sounds/plug_*.wav`) are AI speech made with ElevenLabs (elevenlabs.io),
   voice "Michael Warfield - Mature" from its library. The lines were written for this fork.
+- The robbers' and customers' lines for the set-ups are AI speech made with ElevenLabs too.
 - `drug_call_plug.png` is made from sylvester's own Plug picture. The other new pictures
   (`drug_call_*.png`, `drug_badge_contact.png`) were drawn for this fork;
   the call card is modelled on the game's own incoming-call popup.

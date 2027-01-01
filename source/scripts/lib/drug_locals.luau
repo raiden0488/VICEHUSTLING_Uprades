@@ -189,6 +189,12 @@ function L.model(who, girl, x, y)
 	return who_is[key], place
 end
 
+-- All the men and women known at a place (for a set-up's crew: drug_orders.luau, lib\drug_setup.luau).
+function L.all(x, y)
+	local e = ready() and seen[(AREA.at(x, y))] or nil
+	return e and e.m or {}, e and e.f or {}
+end
+
 -- The same, but the spot itself is asked first (you are near: its people are there).
 function L.live(who, girl, x, y, z, me)
 	if not ready() then

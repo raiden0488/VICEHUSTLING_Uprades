@@ -36,15 +36,19 @@ which of them have passed.
 
 All of them compile with no new unknown globals. None has been through part 3 yet.
 
-### Newer branches, not in `main` yet
+### Newer branches
+
+`feature/hidden-setups` passed and is in `main` (2027-01-01): see the list of passed branches below.
+
+Not in `main` yet:
 
 | Branch | Seen | Still to see |
 |---|---|---|
-| `feature/hidden-setups` | Real orders with a crew of the local gang: one lands a blow and takes your things, hit back and all of them attack, loot him and you get everything back. Each of them had a gun. Honest customers who stall or bring a friend, and then buy. Self-test 19 of 19 on an earlier version | The meet being moved. Simulator only: catching the customer who set you up pays you (they are fast, so it is meant to be rare) |
 | `feature/test-menu` (needs `hidden-setups`) | The self-test, and the row that makes the robbers quieter | The other rows on its pages. "Who sets you up runs" does not force the robbery by itself, and a robbery asked for in the menu can cost that customer: both being fixed |
 
 Known in `hidden-setups`:
 
+- When an honest customer moves the meet, it is hard to tell on the map that it moved.
 - If you die after the robbery the meet is over, and what they took is gone. That is meant to be so.
 - The 468 recorded lines (60 MB) are not in the branch. Without them the lines show as text.
 
@@ -57,6 +61,7 @@ Known in `hidden-setups`:
 | `feature/carry-on-after-reload` | Seen in the game |
 | `fix/car-hand-over` | Seen by the player: the sale in the car works, with the bag in the customer's hand |
 | `feature/police-by-area` | Log: a refused sample used the odds of Port Gellhorn |
+| `feature/hidden-setups` | Seen by the player and in the log: the robbery by the local gang, all of them attacking when you fight back, looting your things back, and honest customers who stall, bring a friend or move the meet, then buy. Catching the customer who set you up: simulator only |
 | `feature/quiet-gang-deals` | Log, many sessions: in an alley, out of sight, by the area's own gang |
 
 ### Partly seen
