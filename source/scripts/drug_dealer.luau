@@ -172,7 +172,7 @@ local CONFIG = {
         arrested = 50,           -- heat taken off when you are arrested
         killed = 25,             -- and when you are killed
         -- Set 64 ("make giving samples add heat"): every sample you offer, taken or not; and
-        -- from WARM up someone who says no may call the police: of 100, half of `call`, 1 star.
+        -- someone who says no may call the police, 1 star: how likely is in lib\drug_area.luau.
         sample = 2,
         -- Set 65: sold to an undercover officer (drug_dropoff.luau): this much heat, and at least
         -- this many stars at once.
@@ -2403,9 +2403,24 @@ local function heat_sale(ped, text)
         -- A sample offered to a stranger (drug_orders.luau): taken (1) or turned down (0).
         heat_add(C.sample, n > 0 and "a sample given" or "a sample turned down")
         HEAT.quiet = tick + C.quiet_seconds * C.ticks_per_second
-        if n == 0 and HEAT.call == 0 and HEAT.stars == 0 and math.random(100) <= C.call[heat_tier(HEAT.v)] / 2 then
-            HEAT.call, HEAT.want, HEAT.why = tick + math.random(4, 10) * C.ticks_per_second, 1, "Someone you offered a sample to called the police."
-            vise.log(TAG .. "heat: " .. HEAT.why)
+        if n == 0 and HEAT.call == 0 and HEAT.stars == 0 then
+            -- FORK CHANGE: how likely depends on the place and the gang there (lib\drug_area.luau).
+            local t = heat_tier(HEAT.v)
+            local chance, words = C.call[t] / 2, "the same everywhere"
+            local ok, area = pcall(require, "drug_area")
+            if ok and type(area) == "table" then
+                if area.on then
+                    chance, words = area.sample(px, py, t)
+                end
+            else
+                vise.log(TAG .. "heat: scripts\\lib\\drug_area.luau did not load: " .. tostring(area))
+            end
+            local called = math.random() * 100 < chance
+            vise.log(TAG .. "heat: sample turned down in " .. words .. (called and ", called" or ", not called"))
+            if called then
+                HEAT.call, HEAT.want, HEAT.why = tick + math.random(4, 10) * C.ticks_per_second, 1, "Someone you offered a sample to called the police."
+                vise.log(TAG .. "heat: " .. HEAT.why)
+            end
         end
         return
     end
