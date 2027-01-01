@@ -40,12 +40,11 @@ All of them compile with no new unknown globals. None has been through part 3 ye
 
 | Branch | Seen | Still to see |
 |---|---|---|
-| `feature/hidden-setups` | Two whole set-ups with real orders: the crew comes, one of them lands a blow and takes your things, and you get them back. Its self-test passed 19 of 19. An ordinary sale afterwards worked | A false alarm: an honest customer who stalls, brings a friend or moves the meet. Catching the customer who set you up. Whether killing one of the crew costs morality |
-| `feature/test-menu` (needs `hidden-setups`) | The self-test, and the row that makes the robbers quieter | The other rows on its pages |
+| `feature/hidden-setups` | Real orders with a crew of the local gang: one lands a blow and takes your things, hit back and all of them attack, loot him and you get everything back. Each of them had a gun. Honest customers who stall or bring a friend, and then buy. Self-test 19 of 19 on an earlier version | The meet being moved. Simulator only: catching the customer who set you up pays you (they are fast, so it is meant to be rare) |
+| `feature/test-menu` (needs `hidden-setups`) | The self-test, and the row that makes the robbers quieter | The other rows on its pages. "Who sets you up runs" does not force the robbery by itself, and a robbery asked for in the menu can cost that customer: both being fixed |
 
 Known in `hidden-setups`:
 
-- One of the crew can turn up without a gun. A fix is being tested.
 - If you die after the robbery the meet is over, and what they took is gone. That is meant to be so.
 - The 468 recorded lines (60 MB) are not in the branch. Without them the lines show as text.
 
