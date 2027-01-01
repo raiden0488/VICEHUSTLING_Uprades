@@ -2535,6 +2535,41 @@ local function admin_step()
     end
 end
 
+-- FORK CHANGE: loaded anew while the game runs (an update of this script or one of its libs), dealing and
+-- posting up carry on by themselves; they used to end without a word. After a game restart both are off, as before.
+do
+    local hot = type(vise.hot) == "table" and vise.hot or nil
+    local ok, was = false, nil
+    if hot then
+        ok, was = pcall(hot.take)
+    end
+    local back = ok and type(was) == "table" and was.dealing == true and { post = was.post == true } or nil
+    if hot then
+        pcall(hot.keep, function()
+            return { dealing = dealing or back ~= nil, post = post.on or (back ~= nil and back.post) }
+        end)
+    end
+    function CONFIG.carry_on()
+        if back == nil or tick % 10 ~= 5 then
+            return
+        end
+        if tick > 30 * TPS then
+            vise.log(TAG .. "loaded anew: dealing not switched on again (no stash or no position for 30 s)")
+            back = nil
+        elseif have_stash and have_pos and line_ready then
+            local up = back.post
+            back = nil
+            vise.log(TAG .. "loaded anew: carrying on, dealing" .. (up and " and posted up" or ""))
+            if not dealing then
+                toggle_dealing()
+            end
+            if up and not post.on then
+                post_toggle()
+            end
+        end
+    end
+end
+
 vise.on_tick(function()
     CONFIG.sv_step()      -- set 220: one waiting save a tick
     if not CONFIG.enabled then
@@ -2552,6 +2587,7 @@ vise.on_tick(function()
         admin_step()
     end
     read_notes()
+    CONFIG.carry_on()     -- FORK CHANGE
     if tick % 15 == 1 then
         where()
         quiet_look()        -- set 190
