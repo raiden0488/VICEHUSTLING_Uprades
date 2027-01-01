@@ -1186,6 +1186,10 @@ local function trouble(ped)
         if dead == 1 then
             vise.log(TAG .. "the game says you are dead")
         end
+        if CONFIG.test_till and tick < CONFIG.test_till then      -- FORK CHANGE: the self-test, and until you are up again
+            CONFIG.test_till = math.max(CONFIG.test_till, tick + 20 * 43)
+            return nil
+        end
         return dead >= 5 and CONFIG.lose_when_killed and "killed" or nil
     elseif dead > 0 then
         vise.log(TAG .. "you were dead on " .. dead .. " checks" .. (dead < 5 and ": too short, nothing is lost" or ""))
@@ -1846,8 +1850,40 @@ local SIZES = { 1, 5, 10, 25, 50, 100 }
 local ADMIN = { rows = { "Admin: give me drugs, cook items", "Admin: next order a stick-up", "Admin: next order rival gang",
     "Admin: next order with guards", "Admin: next order normal", "Admin: customer text now",
     "Admin: dealer level up", "Admin: dealer level down",
-    "Admin: heat +25", "Admin: heat to 0", "Admin: add a customer", "Admin: next customer undercover" },
-    send = { false, "rob", "gang", "crew", "none", "text", "lvl|1", "lvl|-1", "heat|25", "heat|0", "add", "cop" }, give = { 7, 28, 100, 448, 1000 } }
+    "Admin: heat +25", "Admin: heat to 0", "Admin: add a customer", "Admin: more tests" },
+    send = { false, "rob", "gang", "crew", "none", "text", "lvl|1", "lvl|-1", "heat|25", "heat|0", "add", "page|2" }, give = { 7, 28, 100, 448, 1000 } }
+-- FORK CHANGE: a second page, to bring about what otherwise comes by chance. The other scripts hear "drug_admin" "t|...".
+ADMIN.pages = { { ADMIN.rows, ADMIN.send },
+    { { "Test: SELF-TEST, run or stop it", "Test: next customer undercover", "Test: next customer by car", "Test: honest customer stalls", "Test: honest, with a friend",
+        "Test: the meet is moved", "Test: who sets you up runs", "Test: next sale is reported", "Test: fist bump next", "Test: the Plug calls",
+        "Test: crooked cop, next step", "Next page" },
+      { "self", "cop", "t|car", "t|stall", "t|friend", "t|move", "t|runs", "t|call", "t|bump", "t|plug", "t|badge", "page|3" } },
+    { { "Test: half and skimmed brick", "Robber voices: louder", "Robber voices: quieter", "Back to the first page" }, { "t|brick", "voice|1", "voice|-1", "page|1" } } }
+-- How loud the recorded voices are (lib\drug_voices.luau), in percent; each press plays a line.
+ADMIN.LOUD = { 30, 40, 50, 60, 70, 80, 90, 100, 115, 130, 150, 175, 200 }
+function ADMIN.voice(step)
+    local now = tonumber(CONFIG.sv_get("voice_level")) or 100
+    if step then
+        local i = table.find(ADMIN.LOUD, now) or 8
+        now = ADMIN.LOUD[math.clamp(i + step, 1, #ADMIN.LOUD)]
+        CONFIG.sv_set("voice_level", now)
+        say("Robber voices: " .. now .. " percent.")
+    end
+    pcall(vise.events.emit, "drug_voice_level", now .. (step and "|hear" or ""))
+end
+pcall(vise.events.on, "drug_voice_ask", function()
+    ADMIN.voice()
+end)
+ADMIN.voice()
+-- While the self-test runs (drug_selftest.luau) a death costs you nothing of what you carry.
+pcall(vise.events.on, "drug_selftest", function(text)
+    if text == "on" or text == "off" then
+        CONFIG.test_till = tick + (text == "on" and 600 or 6) * 43
+    end
+end)
+function ADMIN.page(i)
+    ADMIN.rows, ADMIN.send = ADMIN.pages[i][1], ADMIN.pages[i][2]
+end
 
 pcall(vise.events.on, "drug_list", function(text)
     l_ask = tonumber(string.sub(tostring(text), 1, 1)) or 0
@@ -2487,8 +2523,8 @@ local function heat_sale(ped, text)
     end
     local t = heat_tier(HEAT.v)
     HEAT.caller = nil
-    if HEAT.call == 0 and HEAT.stars == 0 and math.random(100) <= C.call[t] then
-        HEAT.caller = C.stars[t]      -- somebody would call, if there is somebody (HEAT.watch)
+    if HEAT.call == 0 and HEAT.stars == 0 and (math.random(100) <= C.call[t] or HEAT.force) then
+        HEAT.caller, HEAT.force = math.max(1, C.stars[t]), nil      -- somebody would call, if there is somebody (HEAT.watch)
     elseif HEAT.stars == 0 and again > 0 and t > 1 and not HEAT.posted then      -- FORK CHANGE: not while posted up
         say("Same corner again: more heat. Deal somewhere else.")
     end
@@ -2651,9 +2687,29 @@ local function l_admin(row)
     elseif l_level == 2 then
         l_drug, l_level = row, 3
         l_show(2)
-    elseif row == 1 then
+    elseif ADMIN.send[row] == false then
         l_level = 2
         l_show(l_drug)
+    elseif string.sub(ADMIN.send[row], 1, 5) == "page|" then      -- FORK CHANGE
+        ADMIN.page(tonumber(string.sub(ADMIN.send[row], 6)) or 1)
+        l_show(1)
+    elseif ADMIN.send[row] == "t|call" then
+        HEAT.force = true
+        say("Test: somebody who sees your next sale calls the police. Sell where a passer-by looks on.")
+        l_end()
+    elseif ADMIN.send[row] == "self" then      -- FORK CHANGE: drug_selftest.luau
+        local ok, heard = pcall(vise.events.emit, "drug_selftest", "go")
+        if not ok or type(heard) ~= "number" or heard < 1 then
+            say("Admin: drug_selftest.luau is not running.")
+        end
+        l_end()
+    elseif string.sub(ADMIN.send[row], 1, 6) == "voice|" then
+        ADMIN.voice(tonumber(string.sub(ADMIN.send[row], 7)))
+        l_show(row)
+    elseif ADMIN.send[row] == "t|brick" then
+        ADMIN.bricks = { "c4068de5", "d298fd10" }
+        say("Test: a half brick and a skimmed brick are on their way into your bag.")
+        l_end()
     elseif string.sub(ADMIN.send[row], 1, 4) == "law|" then
         LAW.ask = string.sub(ADMIN.send[row], 5)     -- the police sight test, done here
         l_end()
@@ -2664,6 +2720,11 @@ local function l_admin(row)
         say("Admin: heat is " .. math.floor(HEAT.v + 0.5) .. (HEAT.on and "." or " (heat is switched off)."))
         l_end()
     else
+        if ADMIN.send[row] == "t|bump" then      -- FORK CHANGE
+            say("Test: a fist bump at a coming sale on foot, if you and the customer are a man and a woman of about the same height.")
+        elseif ADMIN.send[row] == "t|plug" then
+            say("Test: the Plug calls in a moment. Let it ring out to see the missed call come as a text.")
+        end
         local ok, heard = pcall(vise.events.emit, "drug_admin", ADMIN.send[row])
         if not ok or type(heard) ~= "number" or heard < 1 then
             say("Admin: drug_orders.luau is not running.")
@@ -2769,6 +2830,9 @@ local function l_open(kind)
         S_PAGE.at, S_PAGE.front, S_PAGE.news = 1, false, false      -- (cash, each time his list opens)
     end
     l_kind, l_level = kind, 1
+    if kind == 4 then
+        ADMIN.page(1)
+    end
     L.q = { 0, 0, 0, 0 }      -- a button held as the list opens is no press
     if kind == 5 then
         l_level, l_mode = 2, 4
@@ -3132,6 +3196,14 @@ vise.on_tick(function()
     if tick % CONFIG.kitchen_mark.every == 40 or k_mark_now then      -- (now: a stove was marked or removed)
         k_mark_now = false
         kitchen_marks()
+    end
+    if ADMIN.bricks and tick % 90 == 5 then      -- FORK CHANGE: the test page's bricks, one at a time
+        local item = table.remove(ADMIN.bricks, 1)
+        if item == nil then
+            ADMIN.bricks = nil
+        else
+            vise.log(TAG .. "INV A " .. item .. " 1 " .. string.format(string.rep("%02x", 16), string.byte(ped, 1, 16)) .. " 0")
+        end
     end
     if LAW.ask ~= nil or tick < LAW.till then
         law_step(ped)

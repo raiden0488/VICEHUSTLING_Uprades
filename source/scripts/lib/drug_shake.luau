@@ -166,6 +166,12 @@ return function(api)
 		local ok, v = pcall(N, "PED::IS_PED_MALE", "h->b", h)
 		return not ok or v ~= false
 	end
+	local force = false      -- the cheat menu's test page: a fist bump as soon as the two fit
+	pcall(vise.events.on, "drug_admin", function(text)
+		if text == "t|bump" and not force then
+			force = true
+		end
+	end)
 	local function pick(you, him)
 		local a, b = man(you), man(him)
 		-- The first one fits everybody. Those for a man and a woman only fit when he is not much taller:
@@ -183,6 +189,12 @@ return function(api)
 			if fits and g.who[1] == a and g.who[2] == b and g.share > 0 then
 				table.insert(list, g)
 				sum += g.share
+			end
+		end
+		for _, g in force and list or {} do
+			if string.sub(g.id, 1, 4) == "bump" then
+				force = false
+				return g
 			end
 		end
 		local n = math.random() * sum

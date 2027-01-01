@@ -502,6 +502,11 @@ pcall(vise.events.on, "drug_call", function(m)
 	end
 end)
 
+pcall(vise.events.on, "drug_admin", function(text)      -- the cheat menu's test page
+	if text == "t|plug" then
+		pcall(take, { who = "The Plug", key = "rep2" })
+	end
+end)
 pcall(vise.events.on, "drug_contact", function(s)
 	local who, id = string.match(tostring(s), "^(.+)|(%d+)$")
 	if who ~= nil then

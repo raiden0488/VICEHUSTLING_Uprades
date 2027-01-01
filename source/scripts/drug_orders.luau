@@ -2808,6 +2808,13 @@ local function admin_step()
     elseif a == "add" then      -- set 72: someone new on your line
         local c = line_add(math.random(#DRUGS), px, py, pz)
         say(c and ("Admin: " .. c.who .. " has your number now. " .. #line .. " on your line.") or "Admin: your line is full.")
+    elseif a == "t|car" then      -- FORK CHANGE: the test page
+        if post.on then
+            post.car_t, post.next = tick + 180 * TPS, tick
+            say("Test: the next driver who passes close by pulls over. Stand by a road with traffic.")
+        else
+            say("Test: post up by a road first, then pick this again.")
+        end
     elseif a == "none" then
         admin.next = nil
         say("Admin: the next order is an ordinary one again.")

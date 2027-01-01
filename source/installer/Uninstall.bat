@@ -53,7 +53,7 @@ foreach ($a in @($env:VH_A1, $env:VH_A2)) {
     if ("$a" -ieq '/q') { $Quiet = $true } elseif ($Target -eq '') { $Target = "$a".Trim().Trim('"') }
 }
 $Names = @('drug_cook', 'drug_dealer', 'drug_dropoff', 'drug_grow', 'drug_menu', 'drug_orders', 'drug_phone',
-           'drug_plug', 'drug_plugs', 'drug_streets', 'drug_tile', 'drug_trap', 'drug_ui', 'drug_badge', 'drug_calls')
+           'drug_plug', 'drug_plugs', 'drug_streets', 'drug_tile', 'drug_trap', 'drug_ui', 'drug_badge', 'drug_calls', 'drug_selftest')
 $Pictures = @('drug_badge_contact.png', 'drug_call_badge.png', 'drug_call_card.png', 'drug_call_phone.png', 'drug_call_plug.png',     # the fork's
               'drug_plug_contact.png', 'drug_tile.png', 'drug_tile_round.png', 'drug_wallpaper.png', 'drug_wallpaper_blurred.png',
               'drug_icon_cook.png', 'drug_icon_lab.png', 'drug_icon_leader.png', 'drug_icon_order.png', 'drug_icon_package.png',

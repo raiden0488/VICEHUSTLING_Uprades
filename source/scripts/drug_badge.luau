@@ -298,9 +298,15 @@ end
 local function mission()
 	return M_ok and type(DMAP) == "table" and DMAP.mission() == true
 end
+local FORCE = { on = false, said = nil }      -- the cheat menu's test page: no wait for the stage, the night or a loyal customer
+pcall(vise.events.on, "drug_admin", function(text)
+	if text == "t|badge" then
+		FORCE.ask = true
+	end
+end)
 local function night()
 	local h = q("CLOCK::GET_CLOCK_HOURS", "->i32")
-	return TEST or type(h) == "number" and (h >= CONFIG.night[1] or h < CONFIG.night[2])
+	return TEST or FORCE.on or type(h) == "number" and (h >= CONFIG.night[1] or h < CONFIG.night[2])
 end
 -- The cash you carry, and the pair of counts "INV P" ends with (as drug_plug.luau reads them).
 local function cash()
@@ -831,7 +837,7 @@ end
 local function word_step()
 	if word == nil then
 		local who = nil
-		if TEST then
+		if TEST or FORCE.on then
 			local top = nil
 			for _, c in line do
 				if top == nil or c.loy > top.loy then
@@ -850,7 +856,7 @@ local function word_step()
 		end
 		if who then
 			local w = TEST and CONFIG.test.wait or CONFIG.wait
-			word = { at = now + math.random(w[1], w[2]), who = who }
+			word = { at = now + (FORCE.on and 3 or math.random(w[1], w[2])), who = who }
 			log(who .. " knows him: the word comes in " .. math.floor(word.at - now) .. " s")
 		end
 		return
@@ -1118,6 +1124,29 @@ local function step(dt)
 		asked_all = true
 		pcall(vise.events.emit, "drug_ui", "ask")          -- the stage and your line, again
 		pcall(vise.events.emit, "drug_stash_ask", "")
+	end
+	if FORCE.ask then
+		FORCE.ask = nil
+		if meet ~= nil then
+			say("Test: a meet with him is on already, see your map.")
+		elseif st.known == 1 then
+			if st.asked == 0 then
+				st.left = 0
+				say("Test: " .. name() .. "'s envelope is due now.")
+				days_step(1)
+			else
+				say("Test: " .. name() .. " waits for his envelope already: call him.")
+			end
+		else
+			FORCE.on, st.gone = true, 0
+			if word then
+				word.at = now
+			end
+			say("Test: somebody tells you about him in a moment. Have " .. CONFIG.first_grams .. " grams on you.")
+		end
+	end
+	if st.known == 1 then
+		FORCE.on = false
 	end
 	local d = minutes()
 	if not mission() then
