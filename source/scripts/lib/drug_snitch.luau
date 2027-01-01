@@ -121,7 +121,7 @@ local function save(line)
 			math.max(0, r.left), r.hear, r.quiet and 1 or 0, r.open and 1 or 0, r.g))
 	end
 	for _, h in st.heat do
-		table.insert(p, string.format("H|%d|%d|%d", math.max(0, h.left), h.n, h.ask and 1 or 0))
+		table.insert(p, string.format("H|%d|%d|%d|%s", math.max(0, h.left), h.n, h.ask and 1 or 0, h.who or ""))      -- FORK CHANGE: who
 	end
 	for _, c in line do
 		local m = st.mark[c.who]
@@ -160,7 +160,8 @@ local function load(line)
 				table.insert(st.inside, r)
 			end
 		elseif f[1] == "H" and tonumber(f[2]) and tonumber(f[3]) then
-			table.insert(st.heat, { left = tonumber(f[2]), n = tonumber(f[3]), ask = f[4] == "1" })
+			table.insert(st.heat, { left = tonumber(f[2]), n = tonumber(f[3]), ask = f[4] == "1",
+				who = f[5] ~= nil and f[5] ~= "" and f[5] or nil })
 		elseif f[1] == "G" and f[2] ~= nil then
 			local c = on_line(line, f[2])
 			if c ~= nil then
@@ -239,12 +240,37 @@ local function arrest(c, line)
 	st.gap = CONFIG.gap_days * CONFIG.day
 	if not r.quiet and #st.heat < CONFIG.told_max then
 		local at = rint(CONFIG.talk_min * CONFIG.day, CONFIG.talk_max * CONFIG.day)
-		table.insert(st.heat, { left = at, n = CONFIG.add, ask = true })
+		table.insert(st.heat, { left = at, n = CONFIG.add, ask = true, who = c.who })
+		st.badge = true
 	end
 	log(string.format("%s was arrested: off your line for %d game days (loyalty %d, held against you %.1f: %s)",
 		r.who, days, r.loy, r.g, r.quiet and "keeps quiet" or "talks"))
 	pcall(E.line_save)
 	save(line)
+end
+
+-- FORK CHANGE: for the dirty cop (lib\drug_badge_help.luau). "drug_snitch_told" names who is
+-- talking and the police have not acted on yet ("<who>,<who>"); "drug_snitch_ask" "" asks for it,
+-- "bury|<who>" takes what he told away before it comes to anything.
+local function badge(line)
+	st.badge = nil
+	if st.bury ~= nil then
+		for i = #st.heat, 1, -1 do
+			if st.heat[i].ask and st.heat[i].who == st.bury then
+				table.remove(st.heat, i)
+				log("what " .. st.bury .. " told the police was buried")
+			end
+		end
+		st.bury = nil
+		save(line)
+	end
+	local out = {}
+	for _, h in st.heat do
+		if h.ask and h.who ~= nil then
+			table.insert(out, h.who)
+		end
+	end
+	pcall(vise.events.emit, "drug_snitch_told", table.concat(out, ","))
 end
 
 -- One look: is anyone taken? Never one with an order or a text out, never your most loyal
@@ -324,6 +350,9 @@ local function step(line, queue, job_c, offer, pending, gm, tick, dealing, quiet
 	local d = math.max(0, gm - st.gm)
 	st.gm, st.n = gm, st.n + 1
 	local calm, changed = tick >= quiet_till, false
+	if st.badge then
+		badge(line)
+	end
 	-- What each one holds against you, from his loyalty as it goes down and up.
 	for _, c in line do
 		local m = mark_of(c)
@@ -447,6 +476,10 @@ function S.init(env)
 	env.tps = tonumber(env.tps) or 43
 	E = env
 	if CONFIG.on then
+		pcall(vise.events.on, "drug_snitch_ask", function(text)      -- FORK CHANGE: see badge()
+			st.badge = true
+			st.bury = string.match(tostring(text), "^bury|(.+)$") or st.bury
+		end)
 		pcall(vise.events.on, "drug_state", function(text)      -- your heat, as drug_dealer.luau tells the screens
 			if type(text) == "string" and string.sub(text, 1, 2) == "H|" then
 				st.level = math.clamp(tonumber(string.match(text, "^H|%d+|(%d)")) or 1, 1, 4)

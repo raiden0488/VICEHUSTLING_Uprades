@@ -144,13 +144,48 @@ local function tell(p, text, name, what)
 	end
 end
 
+-- FORK CHANGE: for the dirty cop (lib\drug_badge_help.luau). list: says every place of yours with
+-- something to find, "drug_watch" "<key>=<name>=<watch>;..."; stall: the police lose interest in one
+-- for now; eyes: they watch one, or all of them ("*"), at least this closely.
+local function key_of(p)
+	for key, o in st.places do
+		if o == p then
+			return key
+		end
+	end
+	return "?"
+end
+local function badge(what, key, n)
+	if what == "list" then
+		local out, L = {}, st.clock // CONFIG.look_seconds
+		for k, p in st.places do
+			if p.has and p.name and p.seen >= L - 1 then
+				table.insert(out, k .. "=" .. p.name .. "=" .. math.floor(p.w))
+			end
+		end
+		table.sort(out)
+		return pcall(vise.events.emit, "drug_watch", table.concat(out, ";"))
+	end
+	for k, p in st.places do
+		if what == "stall" and k == key then
+			p.w, p.s, p.t3, p.due, p.clear, p.why = 0, 0, 0, nil, nil, nil
+			st.dirty = true
+			vise.log(TAG .. p.kind .. ": the police lose interest in it for now")
+		elseif what == "eyes" and p.has and (key == "*" or k == key) then
+			p.w = math.max(p.w, math.clamp(n or 0, 0, CONFIG.top))
+			st.dirty = true
+			vise.log(TAG .. p.kind .. ": the police were pointed at it (watch " .. math.floor(p.w) .. ")")
+		end
+	end
+end
+
 -- One place, once a second. t: your heat's tier; has: something is there to find; busy: traffic
 -- this hour; here: you are there now; rest: its workers are all on a break; can: the calling
 -- script's own conditions for a raid hold right now. True: they come now.
 local function watch(p, name, t, has, busy, here, rest, can)
 	local C, K = CONFIG, CONFIG[p.kind]
 	local L = st.clock // C.look_seconds
-	p.seen, p.has = L, has
+	p.seen, p.has, p.name = L, has, name
 	if here then
 		p.vis = true
 	end
@@ -222,7 +257,11 @@ local function watch(p, name, t, has, busy, here, rest, can)
 		tell(p, text, name, "sign " .. p.s)
 		p.why = nil
 	elseif p.s == 3 and p.due == nil and has and p.w >= C.raid_at and L - p.t3 >= C.last and math.random(100) <= C.fire then
-		p.due = st.clock + math.random(0, C.look_seconds - 1)
+		-- FORK CHANGE: at least 45 s on, and told to the dirty cop (lib\drug_badge_help.luau), who may warn you
+		p.due = st.clock + math.random(45, C.look_seconds - 1)
+		if can then
+			pcall(vise.events.emit, "drug_raid_due", key_of(p) .. "|" .. name .. "|" .. p.due - st.clock)
+		end
 	end
 	return false
 end
@@ -285,6 +324,11 @@ function R.init(cfg, say)
 			st.work, st.rest = a, b
 		elseif string.sub(tostring(text), 1, 7) == "arrest|" then
 			R.bust(string.sub(tostring(text), 8, 60))
+		else      -- FORK CHANGE: "list|", "stall|<key>", "eyes|<key or *>|<watch>"
+			local what, key, n = string.match(tostring(text), "^(%a%a+)|([^|]*)|?(%d*)$")
+			if what then
+				badge(what, key, tonumber(n))
+			end
 		end
 	end)
 	R.on = true

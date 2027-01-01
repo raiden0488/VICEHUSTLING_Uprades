@@ -18,8 +18,8 @@ foreach ($a in $args) {
 }
 $Package = Split-Path -Parent $PSScriptRoot
 $Names = @('drug_cook', 'drug_dealer', 'drug_dropoff', 'drug_grow', 'drug_menu', 'drug_orders', 'drug_phone',
-           'drug_plug', 'drug_plugs', 'drug_streets', 'drug_tile', 'drug_trap', 'drug_ui')
-$Pictures = @('drug_plug_contact.png', 'drug_tile.png', 'drug_tile_round.png', 'drug_wallpaper.png', 'drug_wallpaper_blurred.png',
+           'drug_plug', 'drug_plugs', 'drug_streets', 'drug_tile', 'drug_trap', 'drug_ui', 'drug_badge')
+$Pictures = @('drug_badge_contact.png', 'drug_plug_contact.png', 'drug_tile.png', 'drug_tile_round.png', 'drug_wallpaper.png', 'drug_wallpaper_blurred.png',
               'drug_icon_cook.png', 'drug_icon_lab.png', 'drug_icon_leader.png', 'drug_icon_order.png', 'drug_icon_package.png',
               'drug_icon_plug.png', 'drug_icon_port.png', 'drug_icon_rival.png', 'drug_icon_rumour.png', 'drug_icon_trap.png',     # 1.5.0: the map markers' own icons
               'drug_ring.wav')                                              # 1.5.0: the ring when a customer texts (beside the scripts)
@@ -27,7 +27,7 @@ $SoundFiles = @('call.wav', 'text.wav')
 $Modules = @('drug_turf', 'drug_spot', 'drug_doors', 'drug_pack', 'drug_map',
              'drug_select', 'drug_wheel', 'drug_ring', 'drug_border', 'drug_arrest', 'drug_burner', 'drug_corners',
              'drug_crew', 'drug_drought', 'drug_loyalty', 'drug_poach', 'drug_raids', 'drug_reach', 'drug_risk',
-             'drug_slow', 'drug_snitch', 'drug_tick', 'drug_carside')     # scripts\lib (1.7.1: 23 modules)
+             'drug_slow', 'drug_snitch', 'drug_tick', 'drug_carside', 'drug_badge_help')     # scripts\lib (1.7.1: 23 modules)
 $Title = 'VICEHUSTLING 1.7.1 needs VISE 0.5.0 or newer'     # the version number is read from this line
 $Version = ($Title -split ' ')[1]
 $Left = New-Object System.Collections.ArrayList     # what is left for the user to do

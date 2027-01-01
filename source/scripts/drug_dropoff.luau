@@ -515,6 +515,9 @@ local function start_job(text, walk)
 	if job.cop then
 		vise.log(TAG .. "undercover: " .. who .. " is police (heat level " .. cop.heat .. ")")
 	end
+	if type(walk) ~= "string" then      -- FORK CHANGE: for the dirty cop's word (lib\drug_badge_help.luau); nothing is shown
+		pcall(vise.events.emit, "drug_uc", who .. "|" .. (job.cop and 1 or 0) .. "|" .. (walk and 1 or 0))
+	end
 	begin_job()
 end
 

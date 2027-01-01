@@ -430,7 +430,7 @@ end)
 pcall(vise.events.on, "drug_sold", function(text)
     if type(text) == "string" and #sold_notes < 50 then
         table.insert(sold_notes, text)
-        if #HEAT.sold < 20 then
+        if #HEAT.sold < 20 and string.sub(text, -2) ~= "|c" then      -- FORK CHANGE: "|c": given to the dirty cop (drug_badge.luau), no heat
             table.insert(HEAT.sold, text)
         end
     end
