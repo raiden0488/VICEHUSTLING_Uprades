@@ -2243,12 +2243,14 @@ local function tut_say(text)
 end
 
 -- A new step is saved and its tip goes up at once (after the tip on screen has had 3 seconds).
+-- FORK CHANGE: only while the app is open (it kept prompting a player who had not opened it). A step that comes
+-- while it is closed waits, unsaid, for the next time it is opened.
 local function tut_go(n)
-    tut, tut_back, tut_shown, tut_said = n, 0, tick, 1
+    tut, tut_back, tut_shown, tut_said = n, 0, tick, if TU.app == 1 then 1 else 0
     tut_at = tick
     pcall(CONFIG.sv_set, "tutorial", n)
     vise.log(TAG .. "tutorial: step " .. n)
-    if n <= TUT_N + 1 then
+    if n <= TUT_N + 1 and TU.app == 1 then
         tut_say(tut_text(n))
     end
 end
@@ -2262,9 +2264,9 @@ local function tut_done(shown)
     if n == 1 then
         return TU.app == 1
     elseif n == 2 then
-        return TU.route or plug_near or TU.oz or any
+        return TU.route or plug_near or any
     elseif n == 3 then
-        return TU.oz or any
+        return any      -- FORK CHANGE: was also done with any drug item in your pockets (TU.oz)
     elseif n == 4 then
         return TN.trap
     elseif n == 5 then
@@ -2355,12 +2357,23 @@ local function tutorial()
     elseif n ~= tut then
         tut_go(n)
     end
-    if tut_said < 3 and tick - tut_shown >= (tut_said == 0 and 60 or 300) * TPS and line_n == 0 and tip_id == nil then
+    -- FORK CHANGE: said once each time the app is opened, no reminders (was: a minute after loading, then twice more)
+    if TU.app ~= 1 then
+        TU.told = false
+        for i = line_n, 1, -1 do -- a tip still waiting when the app closes is dropped
+            if string.sub(line[i], 1, 9) == "Tutorial " and string.find(line[i], "^Tutorial %d") then
+                table.remove(line, i)
+                line_n -= 1
+            end
+        end
+    elseif tut_said == 0 or not TU.told then
         if tut_said == 0 then
             tut_at = tick      -- set 189u: an info step's 45 s count from when it is first said
         end
-        tut_shown, tut_said = tick, tut_said + 1
-        tut_say(tut_text(tut))
+        if tut_said == 0 or tick - tut_shown >= 20 then
+            tut_say(tut_text(tut))
+        end
+        TU.told, tut_shown, tut_said = true, tick, tut_said + 1
     end
 end
 
