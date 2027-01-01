@@ -5,6 +5,8 @@
 -- and moved along with him. 12 voices of 39 lines each (ElevenLabs). Where a speaker is one of the game's gang
 -- members, his own street voice is asked first: does it have such a line, and is it really playing a third of a second
 -- later? Only then no file is played. What each kind of person could say is in the log ("drug_voices: own lines").
+-- The sound files are optional. Without them (or without sound) the same lines are shown as subtitles, one after
+-- the other as they would be spoken: their words are in lib\drug_voice_text.luau.
 local N = vise.native.call
 local V = {}
 V.CONFIG = {
@@ -18,6 +20,9 @@ V.CONFIG = {
 	check = 15,            -- ticks after which the game's own line must be playing
 	remember = 60,         -- that many lines back none is heard twice (where there is a choice)
 	dir = "drug_sounds/rob/",
+	text = "auto",         -- the lines as subtitles: "auto" only where no sound can be had, true always, false never
+	text_wait = 3,         -- seconds longer a line waits for its turn when the lines are read (reading takes longer than hearing)
+	read = 15,             -- letters a second somebody reads; a subtitle stays 2 to 8 seconds, and never shorter than its recording
 }
 local C = V.CONFIG
 
@@ -195,7 +200,9 @@ local function cam()
 	local ok, cx, cy, cz = pcall(N, "CAMERA::GET_GAMEPLAY_CAM_COORD", "->v3")
 	local ok2, _, _, rz = pcall(N, "CAMERA::GET_GAMEPLAY_CAM_ROT", "i32->v3", 2)
 	if ok and ok2 and type(cx) == "number" and type(rz) == "number" then
-		pcall(vise.audio.listener, cx, cy, cz, math.abs(rz) > 6.4 and math.rad(rz) or rz)
+		if type(vise.audio) == "table" then
+			pcall(vise.audio.listener, cx, cy, cz, math.abs(rz) > 6.4 and math.rad(rz) or rz)
+		end
 		return cx, cy, cz
 	end
 	return nil
@@ -224,7 +231,69 @@ local PATIENT = { gun = 6, took = 6, empty = 6, give = 8, made = 9, far = 4, cou
 local gate = nil               -- a game line we asked for: { h, till }
 local live, wait = {}, {}      -- sounds on air: { id, h, ends }; what is still to come: { at, h, me, kind, voice, own }
 local bad = 0
-V.silent = false               -- the sound system does not play at all: the text boxes do it then
+V.silent = false               -- neither sound nor subtitles: the text boxes of the callers do it then
+local mute = false             -- the recordings do not play (no files, no sound device)
+local TEXT = nil               -- lib\drug_voice_text.luau, once it is needed; false: not there
+local function can_text()
+	if C.text == false or type(vise.subtitle) ~= "table" or type(vise.subtitle.show) ~= "function" then
+		return false
+	end
+	if TEXT == nil then
+		local ok, m = pcall(require, "drug_voice_text")
+		TEXT = ok and type(m) == "table" and m or false
+		if TEXT == false and api then
+			api.log("drug_voices: no lib\\drug_voice_text.luau: no subtitles")
+		end
+	end
+	return TEXT ~= false
+end
+local function hear(on)        -- the recordings play, or they do not
+	mute = not on
+	V.silent = mute and not can_text()
+end
+local function sound()
+	return type(vise.audio) == "table" and type(vise.audio.play_at) == "function"
+end
+local function words(l)
+	local v, k = string.match(l.file, "^(%a+)_(%a+%d+)$")
+	local all = v and TEXT and TEXT[v]
+	if type(all) ~= "string" then
+		return nil
+	end
+	local a, b = string.find(all, "\n" .. k .. "=", 1, true)
+	if a == nil and string.sub(all, 1, #k + 1) == k .. "=" then
+		b = #k + 1
+	end
+	return b and string.match(all, "^[^\n]+", b + 1) or nil
+end
+-- The line as a subtitle. It takes its turn like a spoken one: { h, ends, text }, no sound id.
+local function show(w, l, also)
+	local s = can_text() and words(l) or nil
+	if s == nil then
+		return false
+	end
+	local secs = math.max(l.secs, math.clamp(1.6 + #s / C.read, 2, 8))
+	local ok, did = pcall(vise.subtitle.show, s, math.floor(secs * 1000))
+	if not ok or did == false then
+		api.log("drug_voices: no subtitle for " .. l.file .. ": " .. tostring(did))
+		return false
+	end
+	if not also then
+		table.insert(live, { h = w.h, me = w.me, text = true, ends = tick + math.floor(secs * api.tps) + 5 })
+		api.log(string.format("drug_voices: %s as text, %.1f s: %s", l.file, secs, s))
+	end
+	return true
+end
+local function noted(l)
+	local was = table.find(heard, l.file)
+	if was then
+		table.remove(heard, was)
+	end
+	table.insert(heard, l.file)
+	if #heard > C.remember then
+		table.remove(heard, 1)
+	end
+end
 local function play(w)
 	local x, y, z = at(w.h)
 	if x == nil then
@@ -232,6 +301,13 @@ local function play(w)
 	end
 	local l = pick(w.voice, w.kind, w.girl)
 	if l == nil then
+		return false
+	end
+	if mute or not sound() then
+		if show(w, l) then
+			noted(l)
+			return true
+		end
 		return false
 	end
 	local e = { h = w.h, me = w.me }
@@ -242,19 +318,20 @@ local function play(w)
 		bad += 1
 		api.log("drug_voices: " .. l.file .. " does not play: " .. tostring(id))
 		if bad >= 2 then
-			V.silent, V.again = true, tick + 90 * api.tps      -- (tried again then)
+			hear(false)
+			V.again = tick + 90 * api.tps      -- (tried again then)
+		end
+		if show(w, l) then               -- (this one is read, then)
+			noted(l)
+			return true
 		end
 		return false
 	end
 	bad = 0
-	V.silent = false
-	local was = table.find(heard, l.file)
-	if was then
-		table.remove(heard, was)
-	end
-	table.insert(heard, l.file)
-	if #heard > C.remember then
-		table.remove(heard, 1)
+	hear(true)
+	noted(l)
+	if C.text == true then
+		show(w, l, true)
 	end
 	e.id, e.ends = id, tick + math.floor(l.secs * api.tps) + 10
 	table.insert(live, e)
@@ -320,7 +397,7 @@ end
 -- Somebody says a line of this kind. o: { own = a gang member (the game's line first), wait = seconds from now }.
 -- False: no sound can be had (say it in a text box then).
 function V.say(h, me, kind, voice, o)
-	if not C.on or api == nil or V.silent or type(vise.audio) ~= "table" or type(vise.audio.play_at) ~= "function" then
+	if not C.on or api == nil or V.silent or not (sound() or can_text()) then
 		return false
 	end
 	o = o or {}
@@ -348,7 +425,9 @@ function V.hush(h, now)
 	end
 	for i = #live, 1, -1 do
 		if h == nil or live[i].h == h then
-			if now or C.fade <= 0 then
+			if live[i].text then             -- (a subtitle: the next one may come, it writes over this)
+				table.remove(live, i)
+			elseif now or C.fade <= 0 then
 				pcall(vise.audio.stop, live[i].id)
 				table.remove(live, i)
 			elseif live[i].fade == nil then
@@ -362,17 +441,24 @@ end
 -- Every tick.
 function V.step()
 	tick += 1
-	if tick == 150 or (V.silent and tick >= (V.again or 0)) then      -- a line nobody can hear: does the sound system play at all?
-		local ok, id = pcall(vise.audio.play_at, C.dir .. "chris_bye1.wav", 0, 0, -500, { volume = 0.001, near = 1, far = 2 })
-		V.silent, V.again = not (ok and type(id) == "number"), tick + 90 * api.tps
+	if tick == 150 or (mute and tick >= (V.again or 0)) then      -- a line nobody can hear: are the files there, and does the sound system play at all?
+		local ok, id = false, "no sound in this VISE"
+		if sound() then
+			ok, id = pcall(vise.audio.play_at, C.dir .. "chris_bye1.wav", 0, 0, -500, { volume = 0.001, near = 1, far = 2 })
+		end
+		local was = mute
+		hear(ok and type(id) == "number")
+		V.again = tick + 90 * api.tps
 		if ok and type(id) == "number" then
 			pcall(vise.audio.stop, id)
 		end
-		api.log("drug_voices: sound: " .. (V.silent and "no (" .. tostring(id) .. "): text boxes instead" or "yes"))
+		if tick == 150 or was ~= mute then
+			api.log("drug_voices: sound: " .. (not mute and "yes" or "no (" .. tostring(id) .. "): " .. (V.silent and "text boxes instead" or "the lines as subtitles")))
+		end
 	end
 	if sample then
 		sample = false
-		if V.sample ~= false and api ~= nil then
+		if V.sample ~= false and api ~= nil and not mute and type(vise.audio) == "table" and type(vise.audio.play_at) == "function" then
 			local cx, cy, cz = cam()
 			local l = lines("dale", "gun")[1]
 			if cx and l then
@@ -389,7 +475,11 @@ function V.step()
 	for i = #live, 1, -1 do
 		local e = live[i]
 		local x, y, z = at(e.h)
-		if x == nil or tick >= e.ends or yes(q("ENTITY::IS_ENTITY_DEAD", "h->b", e.h)) then
+		if e.text then
+			if tick >= e.ends then
+				table.remove(live, i)
+			end
+		elseif x == nil or tick >= e.ends or yes(q("ENTITY::IS_ENTITY_DEAD", "h->b", e.h)) then
 			pcall(vise.audio.stop, e.id)
 			table.remove(live, i)
 		elseif e.fade ~= nil then
@@ -414,7 +504,7 @@ function V.step()
 	for i = #wait, 1, -1 do                  -- whose turn is it? The one asked for first
 		local w = wait[i]
 		taken = taken or w.look ~= nil
-		if w.look == nil and tick > w.at + (PATIENT[w.kind] or 2) * api.tps then
+		if w.look == nil and tick > w.at + ((PATIENT[w.kind] or 2) + (mute and C.text_wait or 0)) * api.tps then
 			table.remove(wait, i)
 			api.log("drug_voices: left out (too late): " .. tostring(w.voice) .. "_" .. w.kind)
 		elseif w.look == nil and tick >= w.at and (first == nil or w.at <= first.at) then

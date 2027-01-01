@@ -95,8 +95,8 @@ The changes were written with the help of Claude (AI).
   brings back the original trap.
 - **Robbers and customers speak**, with recorded lines played from where they stand. The voices are optional:
   with the [voice pack](https://github.com/raiden0488/VICEHUSTLING_Uprades/tree/setup-voices) (468 files, a 51 MB
-  download kept on its own branch) you hear them. Without it you get a short text box about the robbery for now; the lines themselves as
-  subtitles are on the branch `feature/voice-text` until they have been seen in the game. (`lib/drug_voices.luau`)
+  download kept on its own branch) you hear them, and without it the same lines are shown as subtitles, one at a time. `text = true` at the top
+  of the file shows the subtitles with the voices too. (`lib/drug_voices.luau`, `lib/drug_voice_text.luau`)
 
 ## BuckMe takes a cut
 
@@ -126,6 +126,7 @@ Each change also has a branch of its own. What a branch has to pass, and how far
 - The box on the left
 - Looting rival dealers for drugs
 - Gang street deals in alleys, out of sight (from the log)
+- The robbers' and customers' lines as subtitles, for playing without the voice pack
 - Set-ups by a hidden crew: the robbery, fighting back, looting your things back, and honest customers who stall,
   bring a friend or move the meet
 - The Plug's first call

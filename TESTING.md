@@ -38,20 +38,19 @@ All of them compile with no new unknown globals. None has been through part 3 ye
 
 ### Newer branches
 
-`feature/hidden-setups` passed and is in `main` (2027-01-01): see the list of passed branches below.
+`feature/hidden-setups` and `feature/voice-text` passed and are in `main` (2027-01-01): see the list of passed branches below.
 
 Not in `main` yet:
 
 | Branch | Seen | Still to see |
 |---|---|---|
-| `feature/voice-text` | Simulator only: without the sound files all 468 lines have their words, come one at a time as subtitles for 2.4 to 4.5 s, as many as are spoken with the files (315 to 309 in 40 robberies), no script errors; with the files nothing changes | All of it in the game: a robbery and a stalling customer without the voice pack |
 | `feature/test-menu` (needs `hidden-setups`) | The self-test, and the row that makes the robbers quieter | The other rows on its pages. "Who sets you up runs" does not force the robbery by itself, and a robbery asked for in the menu can cost that customer: both being fixed |
 
 Known in `hidden-setups`:
 
 - When an honest customer moves the meet, it is hard to tell on the map that it moved.
 - If you die after the robbery the meet is over, and what they took is gone. That is meant to be so.
-- The recorded lines are optional and are a separate download, on the branch `setup-voices`. Without them `main` only shows a short text box about the robbery; `feature/voice-text` shows every line as a subtitle.
+- The recorded lines are optional and are a separate download, on the branch `setup-voices`. Without them every line is shown as a subtitle.
 
 ### Passed in the game
 
@@ -63,6 +62,7 @@ Known in `hidden-setups`:
 | `fix/car-hand-over` | Seen by the player: the sale in the car works, with the bag in the customer's hand |
 | `feature/police-by-area` | Log: a refused sample used the odds of Port Gellhorn |
 | `feature/hidden-setups` | Seen by the player and in the log: the robbery by the local gang, all of them attacking when you fight back, looting your things back, and honest customers who stall, bring a friend or move the meet, then buy. Catching the customer who set you up: simulator only |
+| `feature/voice-text` | Seen by the player with the lines set to text only. Simulator: without the sound files all 468 lines have their words and come one at a time, as many as are spoken with the files, and nothing changes with the files |
 | `feature/quiet-gang-deals` | Log, many sessions: in an alley, out of sight, by the area's own gang |
 
 ### Partly seen
