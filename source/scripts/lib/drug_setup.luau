@@ -19,7 +19,8 @@ local S = {}
 S.CONFIG = {
 	on = true,
 	crew = { 2, 3 },       -- how many, least and most
-	women = 25,            -- of 100 of the crew, where a woman of the area is known
+	women = 0,             -- of 100 of the crew, where a woman of the area is known (was 25: the area's people are
+	                       -- civilians to the game and panic)
 	make = 190,            -- metres from the spot at which they are made (out of your sight if you are nearer than 60)
 	ring = { 20, 34 },     -- metres from the customer where they stand about (10 to 20 was too close and obvious)
 	friend = { 5, 8 },     -- and an honest one's friend
@@ -37,20 +38,20 @@ S.CONFIG = {
 	tags = true,           -- red marks over the crew's heads, once the guns are out
 	settle = 5,            -- seconds after the robbery before you can catch the one who set you up
 	cash = 50, max_cash = 5000,      -- percent of your cash, and at most
-	backs_down = 35,       -- of 100: you put a gun on one of them and they run
 	leave = 11,            -- metres from the nearest: further off you have walked away from it
 	shoots = 60,           -- of 100: and then they shoot
-	fight = 75,            -- seconds they fight at most
+	fight = 180,           -- seconds they fight at most
 	back = 180,            -- seconds in which you can take it back
-	beaten = 8,            -- of your blows after the robbery: then he has had enough and gives it all back
+	knocked = 3,           -- seconds he lies knocked out, not dead, until standing over him is enough to take it back
 	keep = 8,              -- seconds his friends hold their guns on you after it, while he gets away
-	help = 0,              -- seconds his friends only aim once you hurt him; then they shoot (0: at once)
 	lost = 260,            -- metres: further off he is gone
 	runs = 60,             -- of 100 who set you up: run for it (the others just walk off)
 	catch = 2.6,           -- metres: you have him
 	pays = { 25, 60 },     -- percent of what he had promised, when you catch him
 	-- honest customers, of 100
 	h_stall = 25, h_secs = { 2.5, 4.5 }, h_friend = 12, h_bye = 50,
+	h_wait = 50,            -- of the honest ones who stall or have a friend there, percent who wait for you to get out of the car
+	                        -- (who sets you up always waits: if nobody else did, that would give him away)
 	-- the meet is moved while you are on your way: of 100 set-ups / of 100 honest ones, by so many metres
 	move_bad = 35, move_good = 6, move = { 45, 110 },
 }
@@ -363,21 +364,15 @@ local function side(men)
 	end
 end
 
--- Who they are: the gang of the place, else the people seen there, else the nearest gang.
+-- Who they are: the gang of the place, else the one with the nearest hideout; never the area's ordinary people. (They
+-- cowered and ran in the middle of the robbery.)
 local function pick_crew(x, y)
 	local i, why = nil, "no map of the areas"
 	if AREA then
 		i, why = AREA.gang_number(x, y, GANGS)
 	end
-	local home = i ~= nil and not string.find(tostring(why), "no gang of its own", 1, true)
-	local gang = i and GANGS[i] or nil
-	if not home and #note.m >= 2 then
-		return note.m, nil, "people of the area (" .. tostring(why) .. ")"
-	end
-	if gang then
-		return gang.models, gang.name, gang.name .. " (" .. tostring(why) .. ")"
-	end
-	return #note.m > 0 and note.m or nil, nil, "people of the area"
+	local gang = GANGS[i or math.random(#GANGS)]
+	return gang.models, gang.name, gang.name .. " (" .. tostring(why) .. ")"
 end
 
 -- ---- a meet ---------------------------------------------------------------------------------
@@ -387,8 +382,11 @@ pcall(vise.events.on, "drug_admin", function(text)
 	local w = string.match(tostring(text), "^t|(%l+)$")
 	if E and (w == "stall" or w == "friend" or w == "move" or w == "runs") then
 		want = w
-		E.say(w == "runs" and "Test: whoever sets you up next runs from it. Pick \"next order rival gang\" too."
-			or "Test: your next texted order is an honest one, and " .. (w == "stall" and "the customer takes their time." or w == "friend" and "a friend stands about."
+		if w == "runs" then
+			E.emit("drug_admin", "gang")
+		end
+		E.say(w == "runs" and "Test: your next texted order is a set-up, and the customer runs from it."
+			or "Test: your next texted order is an honest one, and " .. (w == "stall" and "the customer takes their time. Get out of the car to meet them." or w == "friend" and "a friend stands about. Get out of the car to meet them."
 			or "the customer moves the meet."))
 	end
 end)
@@ -401,13 +399,13 @@ function S.begin(job)
 	local p = note.p
 	local bad = p > 0 and math.random() * 100 < p
 	s = { job = job, x = job.x, y = job.y, z = job.z, room = room(job.x, job.y, job.z), bad = bad, men = {}, models = {}, t0 = tick }
-	local a = math.random(100)
+	local a, test = math.random(100), false
 	if want == "runs" and bad then
 		s.runs, want = true, nil
 	elseif want and want ~= "runs" and p < 100 then
 		bad, s.bad = false, false
 		a = want == "friend" and 1 or want == "stall" and C.h_friend + 1 or 100
-		want = nil
+		want, test = nil, true
 	end
 	if bad then
 		local models, gang, who = pick_crew(job.x, job.y)
@@ -429,11 +427,12 @@ function S.begin(job)
 		s.friend = a <= C.h_friend and #note.m > 0
 		s.stall = not s.friend and a <= C.h_friend + C.h_stall
 		s.move = a > 100 - C.move_good
+		s.wait = (s.friend or s.stall) and (test or math.random(100) <= C.h_wait)
 		if s.friend then
 			table.insert(s.men, { model = note.m[math.random(#note.m)], friend = true })
 		end
 		log(string.format("%s is honest (%.1f of 100)%s", job.who, p, s.friend and ", with a friend standing about" or s.stall and ", and takes his time"
-			or s.move and ", and moves the meet" or ""))
+			or s.move and ", and moves the meet" or "") .. (s.wait and "; waits for you to get out" or ""))
 		s.group = S.group(job.x, job.y)
 	end
 	return bad
@@ -474,7 +473,7 @@ function S.block(job)
 	return s ~= nil and s.job == job and s.met ~= nil and not s.free
 end
 function S.waits(job)          -- he does not come over to your car
-	return s ~= nil and s.job == job and s.bad and not s.free
+	return s ~= nil and s.job == job and (s.bad or s.wait) and not s.free
 end
 function S.ask()               -- "Sell" pressed while he stalls
 	if s and s.him and V and not V.busy(s.him) then
@@ -489,13 +488,14 @@ local function gun_out(h)     -- what he has in his hand, nil: nothing
 end
 -- A knife is no gun: it stays in his hand, and a cut is a blow like a punch. (On 2027-01-01 18:17 his was put away again
 -- and again: his hand hung in the air, and he could not hit.)
-local BLADE, is_blade = { [0xBB98E9A9] = true, [0xA17B7528] = true }, {}
+local BLADE, is_blade = { [0xBB98E9A9] = true, [0xA17B7528] = true }, { [C.gun] = false, [0xA0F6D6A7] = false, [0x63701876] = false }      -- (the last three: guns seen in hands)
 local function shooter(w)     -- w: what gun_out said; nil unless it is something that shoots
 	if w == nil or BLADE[w] then
 		return nil
 	end
 	if is_blade[w] == nil then
-		is_blade[w] = yes(q("WEAPON::IS_WEAPON_MELEE_WEAPON", "u32->b", w))
+		-- (not only blades: what the area's man "had" in the ninth try was no gun, he stood there with empty hands)
+		is_blade[w] = yes(q("WEAPON::IS_WEAPON_MELEE_WEAPON", "u32->b", w)) or q("WEAPON::IS_WEAPON_A_GUN", "u32->b", w) == false
 	end
 	return not is_blade[w] and w or nil
 end
@@ -508,6 +508,39 @@ local function bare(h)
 end
 -- The game's gang people bring a gun of their own. In one test the one with "bare hands" drew
 -- his, and his shot from 1.4 m counted as the blow. While he is still far off and unseen he draws it and drops it.
+-- Gang people bring a gun of their own, people of the area don't, and the one we give does not always arrive (eighth try,
+-- 2027-01-01 19:17: a woman of the crew stood there with empty hands). So: looked at again and again on the way over,
+-- another gun each time, until he has one.
+local GUNS = { C.gun, 0xA0F6D6A7, 0x63701876 }
+local function own_gun(h)
+	local best = q("WEAPON::GET_BEST_PED_WEAPON", "h,b,b->u32", h, false, false)
+	best = type(best) == "number" and best ~= 0 and best ~= BARE and shooter(best) or nil
+	if best then
+		return best
+	end
+	for _, w in GUNS do
+		if yes(q("WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", h, w, 0, false)) then
+			return w
+		end
+	end
+	return nil
+end
+local function arm(m)
+	if m.hands or m.friend or m.gun or (m.gifts or 0) >= 9 or tick < (m.gift_at or 0) or dead(m.h) then
+		return
+	end
+	m.gun = own_gun(m.h)
+	if m.gun then
+		log(string.format("gun %08x is his%s", m.gun, m.gifts and ", after " .. m.gifts .. " given" or ""))
+		return
+	end
+	m.gifts, m.gift_at = (m.gifts or 0) + 1, tick + math.floor(1.5 * E.tps)
+	local w = GUNS[(m.gifts - 1) % #GUNS + 1]
+	local ok, v = pcall(N, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32,i32->i32", m.h, w, 1, 3)
+	if m.gifts <= 3 or m.gifts == 9 then
+		log(string.format("no gun on one of them: %08x given, try %d: %s", w, m.gifts, tostring(v)))
+	end
+end
 local function bare_step(m)
 	if m.strip == nil or tick % 20 ~= 0 then
 		return
@@ -695,9 +728,7 @@ local function make_step(px, py)
 					m.strip = 0                -- a gun the game gave him goes (bare_step)
 				end
 				calm(h, m.x, m.y, m.z, m.hands)
-				if not m.friend and not m.hands and not yes(q("WEAPON::HAS_PED_GOT_WEAPON", "h,u32,i32,b->b", h, C.gun, 0, false)) then
-					pcall(N, "VISE::_GIVE_ITEM_TO_PED", "h,u32,i32,i32->i32", h, C.gun, 1, 3)
-				end
+				m.gift_at = tick + E.tps       -- (time for the gun of his own: arm)
 				log(string.format("crew %d: %s, model %s, try %d, %.1f s, %.0f m from you; visible was %s, now %s%s", i, how, m.model, m.tries, (tick - m.t) / E.tps,
 					dist(h, px, py), was, tostring(q("ENTITY::IS_ENTITY_VISIBLE", "h->b", h)), m.hands and "; bare hands" or ""))
 			elseif over then
@@ -793,7 +824,7 @@ local function meet_step(me, px, py, pz, foot)
 		return
 	end
 	d = math.sqrt((hx - px) ^ 2 + (hy - py) ^ 2)
-	local near = d <= C.meet and math.abs(hz - pz) < 3 and foot or (not foot and not s.bad and d < 12 and (q("ENTITY::GET_ENTITY_SPEED", "h->f32", me) or 9) < 1.0)
+	local near = d <= C.meet and math.abs(hz - pz) < 3 and foot or (not foot and not s.bad and not s.wait and d < 7 and (q("ENTITY::GET_ENTITY_SPEED", "h->f32", me) or 9) < 1.0)
 	if s.met == nil then
 		if not near then
 			return
@@ -913,6 +944,13 @@ end
 local function speak(m, me, kind, wait)
 	return m ~= nil and V ~= nil and V.say(m.h, me, kind, m.voice, { own = m.own, wait = wait })
 end
+-- No fear: what the game's own missions set on people who are to fight to the end, and take back when they may run.
+local function brave(h, on)
+	for a, v in { [7] = on, [8] = not on, [43] = on, [75] = on } do      -- always fight; flee; stand their ground; the same four as there
+		pcall(N, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", h, a, v)
+	end
+	pcall(N, "PED::SET_PED_CONFIG_FLAG", "h,i32,b->", h, 375, not on)
+end
 -- He goes for you with his fists: what the helper plugin tells its own men before a fist fight (fight, never flee, also
 -- unarmed, chase, no gun first).
 local function swing(h, me)
@@ -921,11 +959,29 @@ local function swing(h, me)
 	if shooter(gun_out(h)) then
 		bare(h)
 	end
-	for a, on in { [7] = true, [8] = false, [17] = true, [23] = true, [85] = true } do      -- (85: fists first)
+	brave(h, true)
+	for a, on in { [17] = true, [23] = true, [85] = true } do      -- (85: fists first)
 		pcall(N, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", h, a, on)
 	end
 	pcall(N, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", h, me, 0, 16, 0, 0)
 	pcall(N, "PED::SET_PED_KEEP_TASK", "h,b->", h, true)
+end
+local function kill(m, me)      -- a gang man's own fighting, from the game: one order, and then he is left to it
+	runs[m.h], m.flee, m.halt, m.stood, m.draw, m.aim = nil, nil, nil, nil, nil, nil
+	m.sent_k = tick
+	if m.hands then
+		if not (m.swing and fighting(m.h)) then      -- (he is at it already: not to be disturbed)
+			m.swing = tick
+			swing(m.h, me)
+		end
+		return
+	end
+	brave(m.h, true)
+	pcall(N, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", m.h, 17, true)
+	pcall(N, "TASK::CLEAR_PED_TASKS", "h->", m.h)
+	pcall(N, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", m.h, m.gun or C.gun, false, 0, false, false, 4)
+	pcall(N, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", m.h, me, 0, 16, 0, 0)
+	pcall(N, "PED::SET_PED_KEEP_TASK", "h,b->", m.h, true)
 end
 local function fight(me, why)
 	log("they fight: " .. why)
@@ -935,20 +991,64 @@ local function fight(me, why)
 			V.hush(m.h)
 		end
 	end
-	for _, m in alive() do
-		if m.hands then
-			if not (m.swing and fighting(m.h)) then      -- (he is at it already: not to be disturbed)
-				m.swing = tick
-				swing(m.h, me)
-			end
-		else
-			pcall(N, "TASK::CLEAR_PED_TASKS", "h->", m.h)
-			pcall(N, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", m.h, me, 0, 16, 0, 0)
-		end
-	end
 	local t = alive()
+	for _, m in t do
+		kill(m, me)
+	end
 	speak(t[math.random(math.max(1, #t))], me, "fight", 0.1)
 	g.next = tick + math.random(5, 8) * E.tps
+end
+-- From the guns coming out until it is over: you hit one of them, shoot, or have a gun in your hand, and all of them try
+-- to kill you, before the robbery and after it. 
+local function provoked(me, px, py)
+	local why = nil
+	for _, m in g.men do
+		local hp = valid(m.h) and tonumber(q("ENTITY::GET_ENTITY_HEALTH", "h->i32", m.h)) or 0
+		if m.hp0 and hp < m.hp0 and (dist(m.h, px, py) < 4 or yes(q("ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY", "h,h,b,b->b", m.h, me, true, true))) then
+			why = "you hurt one of them"
+		end
+		m.hp0 = hp
+	end
+	if why == nil and yes(q("PED::IS_PED_SHOOTING", "h->b", me)) then
+		why = "you shoot"
+	elseif why == nil and tick - g.sprung > 1.5 * E.tps then
+		local w = shooter(gun_out(me))
+		why = w and string.format("you have a gun in your hand (%08x)", w) or nil
+	end
+	return why
+end
+local function ham(me, why)
+	g.ham = tick
+	if g.phase ~= "gone" then
+		return fight(me, why .. ", all of them want you dead")
+	end
+	log("after the robbery " .. why .. ": " .. #alive() .. " of them want you dead")
+	for _, m in alive() do
+		if not out(m.h) then
+			kill(m, me)
+		end
+	end
+	if g.lead then
+		g.lead.scrap = tick
+	end
+	local t = alive()
+	speak(t[math.random(math.max(1, #t))], me, "fight", 0)
+end
+-- Somebody who has lost heart or his task all the same is sent again; the others are left alone.
+local function steady(me)
+	for _, m in alive() do
+		if tick - (m.sent_k or 0) > 3 * E.tps and not out(m.h) then
+			local afraid = yes(q("PED::IS_PED_FLEEING", "h->b", m.h)) or yes(q("PED::_IS_PED_COWERING", "h->b", m.h))
+			if afraid or not m.hands and q("PED::IS_PED_IN_COMBAT", "h,h->b", m.h, me) == false then
+				m.again_k = (m.again_k or 0) + 1
+				if m.again_k <= 3 then
+					log((afraid and "one of them is afraid" or "one of them is not fighting") .. ": sent again, " .. m.again_k)
+				end
+				m.swing = nil
+				kill(m, me)
+			end
+		end
+	end
 end
 -- Away from you, and at a run. (TASK_FLEE_PED alone left them strolling off: 8 m in 5 s in the self-tests.)
 -- Three ways of asking; whoever is still slow a second later gets the next one.
@@ -960,7 +1060,8 @@ local function away(h, me, way)
 	end
 	-- What made him go for you (swing: always fight, never flee, hear every punch) has to go first: with it he stood in
 	-- front of you, neither running nor fighting, for a minute (self-test of 2027-01-01 18:49).
-	for _, a in { 7, 17, 23, 85 } do
+	brave(h, false)
+	for _, a in { 17, 23, 85 } do
 		pcall(N, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", h, a, false)
 	end
 	pcall(N, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", h, true)
@@ -1086,6 +1187,10 @@ local function rob(me, lead)
 		E.say("They found nothing on you.")
 	end
 	phase("gone")
+	if g.ham then                          -- you fought back: nobody leaves, he neither
+		lead.scrap = tick
+		return
+	end
 	for i, m in t do
 		-- He grabs it and is off; those with guns stay on you, so that you let him go.
 		local armed = m ~= lead and not m.hands
@@ -1120,6 +1225,9 @@ function spring(me, px, py, pz, why)
 		return
 	end
 	side(g.men)
+	for _, m in g.men do
+		brave(m.h, true)
+	end
 	log(string.format("%d guns on you (%s), the nearest %.1f m off", #g.men, why, g.men[1].d))
 	if him and not dead(him) then
 		bait = { h = him, voice = s.voice, price = job.price or 0, runs = s.runs or math.random(100) <= C.runs, who = job.who, t0 = tick }
@@ -1259,9 +1367,8 @@ local function halt(m, me, px, py)
 		log(string.format("he came on (%.1f m off): told to stand still", md))
 	end
 end
--- After the robbery. The one with your things runs; held up, he fights back and then tries again; beaten, he gives it all
--- back. His friends with guns come back when you go for him: for your fists they hold their guns on you first, for a gun
--- of yours they shoot at once. (Before, they left, and he stood stuck.)
+-- After the robbery. The one with your things runs, and fights back where he can't get away; his friends with guns cover
+-- him. Hit one of them, shoot or draw a gun and nobody runs any more (ham). He never hands anything over by himself: put him down and loot him.
 local function friends(px, py)
 	local list = {}
 	for _, m in g.men do
@@ -1276,38 +1383,16 @@ local function thief_step(me, px, py)
 	local n = 0
 	if L and not dead(L.h) then
 		local hp, d = tonumber(q("ENTITY::GET_ENTITY_HEALTH", "h->i32", L.h)) or 0, dist(L.h, px, py)
-		if L.hp and hp < L.hp and (d < 4 or yes(q("ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY", "h,h,b,b->b", L.h, me, true, true))) then
-			g.struck = true                -- by fist, gun, car or whatever you threw
-		end
 		if L.hp and hp < L.hp and d < 4 and shooter(gun_out(me)) == nil then
-			g.beat, g.beat_at = (g.beat or 0) + 1, tick
-			log(string.format("blow %d on him: %d health, he has %d%s", g.beat, L.hp - hp, hp, out(L.h) and ", he is down" or ""))
+			g.beat = (g.beat or 0) + 1
+			if g.beat <= 12 then
+				log(string.format("blow %d on him: %d health, he has %d%s", g.beat, L.hp - hp, hp, out(L.h) and ", he is down" or ""))
+			end
 		end
 		L.hp = hp
-		if (g.beat or 0) >= C.beaten and not out(L.h) then
-			log("he has had enough after " .. g.beat .. " blows: gives it back")
-			runs[L.h], L.flee = nil, nil
-			pcall(N, "PED::SET_BLOCKING_OF_NON_TEMPORARY_EVENTS", "h,b->", L.h, true)
-			pcall(N, "TASK::CLEAR_PED_TASKS", "h->", L.h)
-			pcall(N, "TASK::TASK_HANDS_UP", "h,i32,h,i32,i32->", L.h, 4000, me, -1, 0)
-			if V then
-				V.hush(L.h)
-			end
-			speak(L, me, "give", 0)
-			give_back(g.took)
-			E.say("They've had enough: you got all your stuff back.")
-			for _, m in g.men do
-				m.flee = nil
-				if m ~= L and not dead(m.h) then
-					flee(m.h, me)
-				end
-			end
-			runs[L.h] = { t = tick + math.floor(4 * E.tps), t0 = tick, way = 3, told = true }      -- (then he makes off)
-			return finish("they gave it back")
-		end
 		if L.scrap then                    -- he fights back: nothing disturbs him, until he can get away
 			local secs = (tick - L.scrap) / E.tps
-			if not out(L.h) and not out(me) and (d > 4.5 or secs > 10) or out(me) and not out(L.h) then
+			if not g.ham and (not out(L.h) and not out(me) and (d > 4.5 or secs > 10) or out(me) and not out(L.h)) then
 				L.scrap = nil
 				flee(L.h, me)
 			elseif secs > 4 and not fighting(L.h) and not out(L.h) and tick - (L.again or 0) > 4 * E.tps then
@@ -1326,65 +1411,23 @@ local function thief_step(me, px, py)
 			end
 		end
 	end
-	if g.cover then
+	if g.ham then
 		return
 	end
-	for _, m in friends(px, py) do         -- or you swing at one of them
-		local hp = tonumber(q("ENTITY::GET_ENTITY_HEALTH", "h->i32", m.h)) or 0
-		if m.hp1 and hp < m.hp1 and dist(m.h, px, py) < 4 then
-			g.struck = true
-		end
-		m.hp1 = hp
-	end
-	local gun = yes(q("PED::IS_PED_SHOOTING", "h->b", me))
-	for _, m in alive() do
-		gun = gun or yes(q("PLAYER::IS_PLAYER_FREE_AIMING_AT_ENTITY", "i32,h->b", 0, m.h))
-	end
-	local hit = g.beat_at ~= nil and tick - g.beat_at < 5 * E.tps
-	local long = g.struck and C.help <= 0 or g.help ~= nil and hit and tick - g.help > C.help * E.tps
-	if gun or long then
-		local list = friends(px, py)
-		for _, m in list do
-			runs[m.h], m.flee = nil, nil
-			pcall(N, "PED::SET_PED_COMBAT_ATTRIBUTES", "h,i32,b->", m.h, 17, true)
-			pcall(N, "TASK::CLEAR_PED_TASKS", "h->", m.h)
-			pcall(N, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", m.h, C.gun, false, 0, false, false, 4)
-			pcall(N, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", m.h, me, 0, 16, 0, 0)
-		end
-		g.cover = true
-		speak(list[1], me, "fight", 0)
-		log((gun and "you go for them with a gun: " or "you hurt one of them: ") .. #list .. " shoot")
-	elseif hit and not g.help then
-		local list = friends(px, py)
-		g.help = tick
-		for _, m in list do
-			runs[m.h], m.flee, m.halt, m.stood = nil, nil, nil, nil
-			pcall(N, "TASK::CLEAR_PED_TASKS", "h->", m.h)
-			pcall(N, "TASK::TASK_GO_TO_ENTITY_WHILE_AIMING_AT_ENTITY", "h,h,h,f32,f32,i32,i32,u32->", m.h, me, me, 2.0, 6.0, 0, 0, 0)
-		end
-		speak(list[1], me, "gun", 0.2)
-		log("you beat on him: " .. #list .. " come back with their guns on you")
-	elseif g.help and not (L and dead(L.h)) and not (L and L.scrap) and tick - g.beat_at > 10 * E.tps
-		and not (L and dist(L.h, px, py) < 5) then
-		g.help = nil
-		for _, m in friends(px, py) do
-			flee(m.h, me)
-		end
-		log("you let go of him: they make off")
-	elseif g.help then
-		for _, m in friends(px, py) do
+	for _, m in friends(px, py) do         -- the first seconds: they stand there and aim
+		if m.flee then
 			halt(m, me, px, py)
-		end
-	else                                   -- the first seconds: they stand there and aim
-		for _, m in friends(px, py) do
-			if m.flee then
-				halt(m, me, px, py)
-			end
 		end
 	end
 end
 local function crew_step(me, px, py, pz, foot)
 	local t, secs = alive(), (tick - g.at) / E.tps
+	local why = provoked(me, px, py)
+	if why and not g.ham and #t > 0 then
+		return ham(me, why)
+	elseif g.ham and tick % 40 == 0 then
+		steady(me)
+	end
 	if tick % 10 == 0 then
 		for _, m in g.men do
 			if g.phase == "gone" and m ~= g.lead or g.phase ~= "gone" and dead(m.h) or g.phase == "run" then
@@ -1421,11 +1464,13 @@ local function crew_step(me, px, py, pz, foot)
 		if L.mark == nil then
 			L.mark = mark == false
 		end
-		if dead(L.h) and not L.told then
+		L.down = out(L.h) and (L.down or tick) or nil
+		local cold = L.down ~= nil and not dead(L.h) and tick - L.down > C.knocked * E.tps      -- knocked out, not only off his feet
+		if (dead(L.h) or cold) and not L.told then
 			L.told = true
-			E.say("Down. Loot the body to take your drugs back.")
+			E.say(cold and "Out cold. Loot them, or stand over them, to take your drugs back." or "Down. Loot the body to take your drugs back.")
 		end
-		if (L.mark and mark and d < 15) or (not L.mark and out(L.h) and foot and d < 2) then
+		if (L.mark and mark and d < 15) or (not L.mark and dead(L.h) and foot and d < 2) or (cold and foot and d < 1.8) then
 			give_back(g.took)
 			local list, more = {}, 0
 			for name, n in g.took.drugs do
@@ -1524,12 +1569,6 @@ local function crew_step(me, px, py, pz, foot)
 		if secs > C.fight or near > 110 then
 			return run_off(me, "enough of it")
 		end
-		if #t == 1 and #g.men > 1 and not g.last then       -- the last one may have had enough
-			g.last = true
-			if math.random(100) <= C.backs_down then
-				return run_off(me, "he is the last one")
-			end
-		end
 		if tick >= g.next then
 			g.next = tick + math.random(6, 11) * E.tps
 			speak(t[math.random(#t)], me, "fight", 0)
@@ -1542,7 +1581,7 @@ local function crew_step(me, px, py, pz, foot)
 		if m.draw and tick >= m.draw then
 			m.draw, m.aim = nil, not m.hands and tick + math.floor(0.6 * E.tps)
 			pcall(N, "TASK::CLEAR_PED_TASKS", "h->", m.h)
-			pcall(N, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", m.h, m.hands and BARE or C.gun, false, 0, false, false, 4)
+			pcall(N, "WEAPON::SET_CURRENT_PED_WEAPON", "h,u32,b,i32,b,b,i32->", m.h, m.hands and BARE or m.gun or C.gun, false, 0, false, false, 4)
 			if m.hands then                -- bare hands: he comes right up to you
 				pcall(N, "TASK::TASK_GO_TO_ENTITY", "h,h,i32,f32,f32->", m.h, me, -1, 1.4, 1.0)
 			end
@@ -1552,27 +1591,9 @@ local function crew_step(me, px, py, pz, foot)
 		elseif not m.hands and not m.draw and not m.aim then
 			halt(m, me, px, py)
 		end
-		if yes(q("ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY", "h,h,b,b->b", m.h, me, true, true)) then
-			if m.hands and shooter(gun_out(me)) == nil then      -- a fist fight with him: the others look on
-				q("ENTITY::CLEAR_ENTITY_LAST_DAMAGE_ENTITY", "h->", m.h)
-				if m.swing == nil then
-					m.swing, m.draw = tick, nil
-					log("you hit him first")
-					swing(m.h, me)
-				end
-			else
-				return fight(me, "you hurt one")
-			end
-		end
 		if yes(q("PLAYER::IS_PLAYER_FREE_AIMING_AT_ENTITY", "i32,h->b", 0, m.h)) then
-			if math.random(100) <= C.backs_down then
-				return run_off(me, "you put a gun on them")
-			end
-			return fight(me, "you put a gun on them")
+			return ham(me, "you aim at one of them")
 		end
-	end
-	if #t < #g.men or yes(q("PED::IS_PED_SHOOTING", "h->b", me)) then
-		return fight(me, "shots")
 	end
 	if (px - g.px) ^ 2 + (py - g.py) ^ 2 > C.leave ^ 2 and near > C.leave + (g.men[1].d > 8 and secs < 3 and 8 or 0) then
 		if math.random(100) <= C.shoots then
@@ -1702,6 +1723,9 @@ function S.step()
 		for _, m in s.men do
 			if m.h and m.strip and not dead(m.h) then
 				bare_step(m)
+			end
+			if m.h and s.bad then
+				arm(m)
 			end
 		end
 		meet_step(me, px, py, pz, foot)

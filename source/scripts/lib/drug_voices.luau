@@ -160,10 +160,10 @@ function V.cast(woman, group, taken)
 end
 
 -- How loud, in percent: set in the F12 menu (drug_dealer.luau keeps it and tells us), heard at once on a line.
-local level, sample = 100, false
+local level, sample = 90, false
 pcall(vise.events.on, "drug_voice_level", function(s)
 	local n, hear = string.match(tostring(s), "^(%d+)|?(%a*)")
-	level = math.clamp(tonumber(n) or 100, 0, 300)
+	level = math.clamp(tonumber(n) or 90, 0, 300)
 	sample = hear == "hear"
 end)
 pcall(vise.events.emit, "drug_voice_ask", "")
