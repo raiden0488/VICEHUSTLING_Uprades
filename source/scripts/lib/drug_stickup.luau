@@ -60,6 +60,17 @@ local PULL = { { "threaten_mug", 0x00E91EDA }, { "threaten_mug_hurry_up_money", 
 	{ "generic_insult_high", 0x5B2027A1 } }
 local HURRY = { PULL[2], PULL[1], PULL[3], PULL[4] }
 local function speak(h, me, list)
+	if R.voices and r ~= nil then      -- (lib\drug_voices.luau, through lib\drug_setup.luau)
+		r.voice = r.voice or R.voices.cast(h, r.at_x, r.at_y)
+		if R.voices.say(h, me, list, r.voice) then
+			r.heard = true
+			return "said: " .. tostring(list)
+		end
+	end
+	list = list == "gun" and PULL or list == "hurry" and HURRY or nil
+	if list == nil then
+		return "nothing"
+	end
 	for _, l in list do
 		if yes(q("AUDIO::DOES_CONTEXT_EXIST_FOR_THIS_PED", "h,u32,b->b", h, l[2], false)) then
 			local b = buffer.create(0x60)
@@ -151,13 +162,16 @@ function R.start(h, me, o, x, y, z)
 		log(string.format("%s sees police %.0f m off: he buys after all", o.who, d))
 		return false
 	end
-	r = { h = h, o = o, t = 0, at = 0, phase = "pull" }
+	r = { h = h, o = o, t = 0, at = 0, phase = "pull", at_x = x, at_y = y }
 	E.street.hold(h)
 	pcall(N, "TASK::CLEAR_PED_TASKS", "h->", h)
 	pcall(N, TURN, "h,h,i32,f32,f32,f32->", h, me, 700, 0.0, 0.0, 0.0)
 	q("ENTITY::CLEAR_ENTITY_LAST_DAMAGE_ENTITY", "h->", h)
 	draw(h)
-	log(o.who .. " pulls a gun: " .. speak(h, me, PULL))
+	log(o.who .. " pulls a gun: " .. speak(h, me, "gun"))
+	if r.heard then
+		return true
+	end
 	E.say(o.who .. " pulls a gun: it's a stick-up! Stand still to give up the stuff, or fight back.")
 	return true
 end
@@ -179,13 +193,13 @@ local function over(why, wander)
 	end
 end
 local function fight(me, why)
-	log(r.o.who .. " fights: " .. why)
+	log(r.o.who .. " fights: " .. why .. "; " .. speak(r.h, me, "fight"))
 	phase("fight")
 	pcall(N, "TASK::CLEAR_PED_TASKS", "h->", r.h)
 	pcall(N, "TASK::TASK_COMBAT_PED", "h,h,u32,i32,i32,i32->", r.h, me, 0, 16, 0, 0)
 end
 local function runs(me, why)
-	log(r.o.who .. " runs: " .. why)
+	log(r.o.who .. " runs: " .. why .. "; " .. speak(r.h, me, "back"))
 	phase("run")
 	flee(r.h, me)
 end
@@ -204,6 +218,7 @@ local function rob(me)
 		table.insert(what, "$" .. take)
 	end
 	r.took = { name = o.name, n = n, cash = take }
+	speak(r.h, me, #what == 0 and "empty" or "took")
 	if #what == 0 then
 		E.say(o.who .. " found nothing on you.")
 	else
@@ -340,7 +355,7 @@ function R.step(me)
 		end
 	elseif not r.seen and s >= 2.4 then
 		r.seen = true
-		log("he aims at you: " .. tostring(q("PED::_IS_PED_AIMING", "h->b", h)) .. string.format(", %.1f m off; ", d) .. speak(h, me, HURRY))
+		log("he aims at you: " .. tostring(q("PED::_IS_PED_AIMING", "h->b", h)) .. string.format(", %.1f m off; ", d) .. speak(h, me, "hurry"))
 	elseif s >= C.wait then
 		rob(me)
 	end

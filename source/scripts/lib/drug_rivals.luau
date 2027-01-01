@@ -183,7 +183,8 @@ local function find(me)
 end
 
 -- The trap is sprung at the order's spot.
-function R.start(x, y, z, me)
+-- men (for lib\drug_setup.luau): { { h }, ... }, when it is known who they are.
+function R.start(x, y, z, me, men)
 	if not C.on or api == nil or type(me) ~= "string" then
 		return
 	end
@@ -191,7 +192,14 @@ function R.start(x, y, z, me)
 		return
 	end
 	run = { x = x, y = y, z = z, t = 0, men = {}, place = select(2, R.weights(x, y)) }
-	find(me)
+	if men then
+		run.known = true
+		for i, m in men do
+			table.insert(run.men, { h = m.h, near = 0, mark = looted(m.h) == false, has = (i == 1 or math.random(100) <= C.has) and R.pockets(x, y) or {} })
+		end
+	else
+		find(me)
+	end
 	local n = 0
 	for _, m in run.men do
 		n += m.mark and 1 or 0
@@ -215,7 +223,7 @@ function R.step(me)
 		return
 	end
 	run.t += 1
-	if run.t == 20 or run.t == 60 then
+	if not run.known and (run.t == 20 or run.t == 60) then
 		find(me)                    -- (who stood behind another one)
 	end
 	if run.t % 10 ~= 0 then

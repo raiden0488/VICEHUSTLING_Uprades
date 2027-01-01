@@ -570,6 +570,9 @@ local function start_job(text, walk)
 		job.walk = { t0 = tick, sent = -100000, stall = 0, stood = false }
 		vise.log(TAG .. string.format("walk-up: %s is made at %.1f %.1f %.1f and sent over to you", who, x, y, z))
 	end
+	if not walk and CONFIG.SU and CONFIG.SU.begin(job) then      -- FORK CHANGE: a set-up (lib\drug_setup.luau)
+		job.cop = false
+	end
 	if job.cop then
 		vise.log(TAG .. "undercover: " .. who .. " is police (heat level " .. cop.heat .. ")")
 	end
@@ -819,6 +822,9 @@ if STREET and STREET.rob then      -- FORK CHANGE
 		save = function(t) CONFIG.sv_set("rob_back", t) end, load = function() return CONFIG.sv_get("rob_back") end })
 end
 local function end_job(result, text)
+	if CONFIG.SU then      -- FORK CHANGE
+		CONFIG.SU.ended(job, string.sub(tostring(result), 1, 4) == "sold")
+	end
 	local w = job ~= nil and job.walk or nil
 	if w ~= nil and w.real then      -- FORK CHANGE: a passer-by goes his own way, after the hand-over
 		local function leave()
@@ -893,11 +899,15 @@ end
 -- trigger on the customer and press the prompt. The pad's quick button (`quick`, from the menu
 -- script) then only says how it is done.
 local function lock_foot()
-	return lock and at_spot and on_foot and (ride == nil or ride.failed)
+	return lock and at_spot and on_foot and (ride == nil or ride.failed) and not (CONFIG.SU and CONFIG.SU.block(job))      -- FORK CHANGE
 end
 
 local function hand_over(ped, quick)
 	if pay ~= nil or not in_place() then
+		return
+	end
+	if CONFIG.SU and CONFIG.SU.block(job) then      -- FORK CHANGE: he is still counting his money
+		CONFIG.SU.ask()
 		return
 	end
 	if quick and lock_foot() then
@@ -1116,7 +1126,7 @@ local function watch_car(ped, d2)
 	elseif not on_foot and CONFIG.car and CONFIG.customer_ped and customer_asked >= 0
 		and d2 <= CONFIG.car_range * CONFIG.car_range then
 		local okr, risky = pcall(vise.input.is_key_down, 0x87)     -- set 58: the plugin says a stick-up or a trap
-		if guarded or (okr and risky == true) then
+		if guarded or (okr and risky == true) or (CONFIG.SU and CONFIG.SU.waits(job)) then      -- FORK CHANGE: SU
 			-- set 57: "they shouldnt run to the car ... wait for me to go over if its a big deal";
 			-- set 58: "the rival gang also it says they are coming to the car": nor robbers and traps
 			ride = { veh = nil, seat = nil, at = tick, seated = false, failed = true }
@@ -1745,6 +1755,44 @@ end
 
 vise.log(TAG .. "loaded")
 
+-- FORK CHANGE: set-ups by the gang of the place, customers who stall, and voices (lib\drug_setup.luau, drug_voices.luau).
+-- The chance comes from drug_orders.luau ("drug_job_setup", just before the order).
+do
+	local ok, m = pcall(require, "drug_setup")
+	local okv, v = pcall(require, "drug_voices")
+	local okr, r = pcall(require, "drug_rivals")
+	if STREET and ok and type(m) == "table" and m.CONFIG.on then
+		local ok2, e = pcall(m.init, { say = say, street = STREET, voices = okv and type(v) == "table" and v or nil,
+			rivals = okr and type(r) == "table" and r or nil, tps = TPS, cash = cash_of, hex = hex, ask = ASK, me = STREET.me, key = down,
+			emit = function(k, t) pcall(vise.events.emit, k, t) end,
+			save = function(t) CONFIG.sv_set("setup_back", t) end, load = function() return CONFIG.sv_get("setup_back") end,
+			stash = function() return stash_text end, done = function(how) end_job(how) end,
+			find = walk_find, where = function() return px, py, pz end,
+			moved = function(j, x, y, z)
+				if j ~= job or customer_asked >= 0 or pay ~= nil then
+					return false
+				end
+				job.x, job.y, job.z = x, y, z
+				mark(false)
+				mark(true)
+				pcall(vise.events.emit, "drug_job_moved", string.format("%s|%.2f|%.2f|%.2f", job.who, x, y, z))
+				dirty = true
+				return true
+			end })
+		if ok2 then
+			CONFIG.SU = m
+			pcall(vise.events.on, "drug_job_setup", m.note)
+			if STREET.rob then
+				STREET.rob.voices = m.voices
+			end
+		else
+			vise.log(TAG .. "no set-ups: " .. tostring(e))
+		end
+	else
+		vise.log(TAG .. "no set-ups of our own (the plugin's trap stays): " .. tostring(not ok and m or "switched off"))
+	end
+end
+
 -- ---- Set 99: the turf (gangs' zones, turf wars, dealer tips) is scripts\lib\drug_turf.luau --
 -- (Set 177b: the gang neighbourhoods' turf map; saving this file loads drug_turf.luau anew.)
 -- It runs from this script's tick and keeps its saved data here, as before set 98.
@@ -1851,6 +1899,13 @@ vise.on_tick(function()
 			vise.log(TAG .. "stick-up: " .. tostring(e))
 		end
 		STREET.robbing = STREET.rob.busy()
+	end
+	if CONFIG.SU then      -- FORK CHANGE: set-ups, and who robs you speaks
+		local ok, e = pcall(CONFIG.SU.step)
+		if not ok and (tick % 43 == 12 or CONFIG.SU.err ~= e) then
+			CONFIG.SU.err = e
+			vise.log(TAG .. "set-up: " .. tostring(e))
+		end
 	end
 	if STREET and STREET.voice then      -- FORK CHANGE
 		pcall(STREET.voice.step, tick)
@@ -1960,6 +2015,9 @@ pcall(vise.on_unload, function()
 		if STREET.rob then
 			pcall(STREET.rob.stop)
 		end
+	end
+	if CONFIG.SU then      -- FORK CHANGE
+		pcall(CONFIG.SU.stop)
 	end
 	if STREET and STREET.car then
 		pcall(STREET.car.stop, job ~= nil and job.walk ~= nil and job.walk.car or nil)

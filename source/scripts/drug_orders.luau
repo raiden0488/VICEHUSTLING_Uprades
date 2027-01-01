@@ -1081,13 +1081,16 @@ CONFIG.rob_of = CONFIG.RISK and CONFIG.RISK.rob or function(base) return base en
 -- For the plugin: how often trouble comes. None at a trusted customer's order.
 local function risk_line()
     local f, safe = admin.job, job_safe or admin.job == "crew"
+    if CONFIG.own_trap == "bad" then      -- FORK CHANGE: a set-up of lib\drug_setup.luau: the plugin keeps out of it
+        f, safe = nil, true
+    end
     local walk = job_o ~= nil and job_o.walk == true        -- set 200: a walk-up has its own odds, and no gang trap
     -- FORK CHANGE: a real passer-by may rob you too (lib\drug_stickup.luau, in drug_dropoff.luau)
     pcall(vise.events.emit, "drug_job_rob", tostring(f == "rob" and 100 or (safe or f == "gang" or not walk) and 0
         or CONFIG.rob_of(CONFIG.post.rob, job_o)))
     vise.log(string.format("drug_dealer: RISK %d %d %d %d",
         f == "rob" and 100 or (safe or f == "gang") and 0 or CONFIG.rob_of(walk and CONFIG.post.rob or CONFIG.rob_chance, job_o),      -- (set 237: times the order's factor)
-        f == "gang" and 100 or (safe or f == "rob" or walk) and 0 or CONFIG.gang_chance, CONFIG.gang_size, CONFIG.rob_cash))
+        f == "gang" and 100 or (safe or f == "rob" or walk or CONFIG.own_trap) and 0 or CONFIG.gang_chance, CONFIG.gang_size, CONFIG.rob_cash))
 end
 
 -- Set 200: no longer posted up.
@@ -1151,7 +1154,7 @@ end
 
 -- For the plugin, before the customer is made: how many guards he brings, with his car.
 local function crew_tell(qty)
-    local n = admin.job == "crew" and 2 or (CONFIG.guards_from > 0 and qty >= CONFIG.guards_from) and (qty >= 1000 and 3 or 2) or 0
+    local n = CONFIG.own_trap == "bad" and 0 or admin.job == "crew" and 2 or (CONFIG.guards_from > 0 and qty >= CONFIG.guards_from) and (qty >= 1000 and 3 or 2) or 0
     vise.log("drug_dealer: CREW " .. n)
     pcall(vise.events.emit, "drug_job_guards", tostring(n))    -- set 57: drug_dropoff.luau: he waits, no car
 end
@@ -1317,10 +1320,51 @@ end
 
 -- For the plugin, before the customer is made: how many guards he brings, with his car.
 local function crew_tell(qty)
-    local n = admin.job == "crew" and 2 or (CONFIG.guards_from > 0 and qty >= CONFIG.guards_from) and (qty >= 1000 and 3 or 2) or 0
+    local n = CONFIG.own_trap == "bad" and 0 or admin.job == "crew" and 2 or (CONFIG.guards_from > 0 and qty >= CONFIG.guards_from) and (qty >= 1000 and 3 or 2) or 0
     vise.log("drug_dealer: CREW " .. n)
     pcall(vise.events.emit, "drug_job_guards", tostring(n))    -- set 57: drug_dropoff.luau: he waits, no car
 end
+
+-- FORK CHANGE: is it a set-up? Rolled here and played by lib\drug_setup.luau (in drug_dropoff.luau), with the area's
+-- own gang; the helper plugin's trap is off then. Nobody listens (the lib is missing or off): the plugin's, as before.
+-- A big order from somebody new is the likelier one (lib\drug_risk.luau's factor, as for the robbers).
+local function setup_roll(o)
+    CONFIG.own_trap = nil
+    if o.walk then
+        return
+    end
+    local f, bad, p = admin.job, false, 0
+    if f == "gang" then
+        bad = true
+    elseif f == nil and not (o.c ~= nil and o.c.loy >= CONFIG.trusted) and not (CONFIG.guards_from > 0 and o.qty >= CONFIG.guards_from) then
+        p = CONFIG.rob_of(CONFIG.gang_chance, o)
+        bad = math.random() * 100 < p
+    end
+    local men, women = {}, {}
+    if LOOKS.lo and LOOKS.lo.all then
+        men, women = LOOKS.lo.all(o.x, o.y)
+    end
+    local ok, heard = pcall(vise.events.emit, "drug_job_setup", (bad and "100" or "0") .. "|" .. table.concat(men, ",") .. "|" .. table.concat(women, ","))
+    if ok and type(heard) == "number" and heard > 0 then
+        CONFIG.own_trap = bad and "bad" or "no"
+        vise.log(TAG .. string.format("set-up: %s (%s)", bad and "yes" or "no", f == "gang" and "asked for" or string.format("%.1f of 100", p)))
+    end
+end
+pcall(vise.events.on, "drug_setup_sprung", function(text)      -- he set you up: off your line
+    if job_c ~= nil and text == job_c.who and line_drop(job_c) then
+        vise.log(TAG .. text .. " set you up: off your line")
+    end
+end)
+pcall(vise.events.on, "drug_job_moved", function(text)         -- the meet is somewhere else now
+    local who, x, y, z = string.match(tostring(text), "^(.-)|([-%d.]+)|([-%d.]+)|([-%d.]+)$")
+    if job_o ~= nil and job_o.who == who and tonumber(z) then
+        job_x, job_y, job_z = tonumber(x), tonumber(y), tonumber(z)
+        job_o.x, job_o.y, job_o.z = job_x, job_y, job_z
+    end
+end)
+pcall(vise.events.on, "drug_voiced", function(text)            -- robbers can be heard: no box for it
+    CONFIG.voiced = text == "1"
+end)
 
 -- The order is the one under way: drug_dropoff.luau gets it (waypoint, customer, sale).
 local function activate(o)
@@ -1333,6 +1377,7 @@ local function activate(o)
     job_safe = o.c ~= nil and o.c.loy >= CONFIG.trusted
     admin.job, admin.next = admin.next, nil
     if CONFIG.RISK then pcall(CONFIG.RISK.order, o, px, py) end        -- set 237 (risk)
+    setup_roll(o)           -- FORK CHANGE
     risk_line()
     crew_tell(o.qty)
     if CONFIG.tk then CONFIG.tk.offer(o, admin.job) end      -- set 237: he may ask to pay later (lib\drug_tick.luau)
@@ -1960,6 +2005,8 @@ local function risk_look()
     elseif now == 0x91 then
         say(new and "Set-up! Rival dealers have guns on you: stand still to hand it over, or fight."
             or "Set-up! Rival dealers are waiting: kill them or get out.")
+    elseif CONFIG.voiced and (now == 0x92 or now == 0x93) and not gang then      -- FORK CHANGE: he says it himself
+        vise.log(TAG .. job_who .. (now == 0x92 and " pulls a gun" or " is shooting"))
     elseif now == 0x92 then
         say(job_who .. " pulls a gun: it's a stick-up! Stand still to give up the stuff, or fight back.")
     elseif now == 0x93 or now == 0x8F then

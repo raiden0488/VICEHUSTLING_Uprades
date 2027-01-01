@@ -33,7 +33,7 @@ M.CONFIG = {
 -- The first rule that fits counts, so the order matters.
 local RULES = {
 	-- ---- Something is broken: always the box, word for word -------------------------------------
-	{ "^Admin: ", "box" }, { "^(.-): asked for, on the ground", "pop", "%1 placed" },
+	{ "^Admin: ", "box" }, { "^Self%-test", "box" }, { "^(.-): asked for, on the ground", "pop", "%1 placed" },
 	{ "^BuckMe did not take it", "box", "BuckMe did not take it. Your cash stays put aside." },
 	{ "^The game would not take the item%.", "box", "No room for it: buy something from the Plug to get a Stash Bag, then try again." },
 	{ "is not running", "box" }, { "is missing", "box" }, { "installed%?", "box" }, { "helper plugin", "box" },
@@ -55,6 +55,9 @@ local RULES = {
 	{ "^(.-) got away with (.*)%.$", "box", "%1 took %2. Put them down and loot them to get it back." },      -- (lib\drug_stickup.luau)
 	{ "^(.-) found nothing on you%.$", "pop", "%1 found nothing on you" }, { "^(.-) backs down and runs%.$", "pop", "%1 backed down" },
 	{ "^(.-) lets you go%.$", "pop", "%1 let you go" },
+	{ "^They took (.*)%.$", "box", "They took %1. The one who has it is marked in red: put them down and loot them." },      -- (lib\drug_setup.luau)
+	{ "^They found nothing on you", "pop", "They found nothing on you" }, { "^They got away with your", "box", "They got away with your stuff." }, { "^You took back what they took: (.*)%.$", "box", "You got everything back: %1." },
+	{ "^You caught (.-), who set you up: (%$%d+)", "pop", "%1 paid you %2" }, { "^Down%. Loot the body", "pop", "Loot the body" },
 	{ "^(.-) pulls a gun", "box", "Stick-up! Stand still to give it up, or fight." },
 	{ "guards open fire on you", "box" }, { "^(.-) .*shooting at you!", "box" },
 	{ "^(.-) robbed you: all your drugs .*they shoot", "box", "%1 robbed you. Put them down and loot one to get it back." },
@@ -176,7 +179,7 @@ local RULES = {
 	{ "^(.-) tax on that sale: (%$%d+)", "pop", "%1 tax: %2" },
 	{ "^Mission on: your", "pop", "Orders called off for the mission" }, { "^Your (%d+) other orders are off", "pop", "Other orders are off" },
 	{ "^The deal is off", "pop", "The deal is off" }, { "^That order was a set%-up%. It is off%. Loot them", "pop", "Set-up over. Loot them for drugs" },
-	{ "^You found (.-) on the rival dealer", "pop", "Found %1" }, { "^This rival dealer had nothing", "pop", "Nothing on him" },      -- FORK CHANGE
+	{ "^You found (.-) on the rival dealer", "pop", "His own stash: %1" }, { "^This rival dealer had nothing", "pop", "Nothing on him" },      -- FORK CHANGE
 	{ "^That order was a set%-up", "pop", "That order was a set-up" },
 	{ "^You walked off before the officer", "pop", "You lost the officer" },
 	{ "^Stashed (.-) in the", "pop", "Stashed %1" }, { "^Took (.-) out of the", "pop", "Took %1" },
