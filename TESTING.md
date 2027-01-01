@@ -46,7 +46,7 @@ All of them compile with no new unknown globals. None has been through part 3 ye
 Known in `hidden-setups`:
 
 - One of the crew can turn up without a gun. A fix is being tested.
-- In the simulator, looting the thief gave nothing back in about 1 robbery of 30. It has not happened in the game.
+- If you die after the robbery the meet is over, and what they took is gone. That is meant to be so.
 - The 468 recorded lines (60 MB) are not in the branch. Without them the lines show as text.
 
 ### Passed in the game
