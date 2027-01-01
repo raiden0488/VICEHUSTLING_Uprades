@@ -1284,6 +1284,8 @@ local function objective()
             text = "Get out and walk up to " .. OBJ.who
         elseif job_there == 3 then
             text = OBJ.who .. " is coming over to your car"
+        elseif pad and job_there == 5 then      -- FORK CHANGE: drug_dropoff.luau shows the game's prompt for it
+            text = P("Press X to sell to") .. " " .. OBJ.who
         elseif pad and (job_there == 4 or job_there == 5) then
             text = P("Hold LT") .. (job_there == 4 and " on " .. OBJ.who or "") .. P(" and press Y to sell")
         else
