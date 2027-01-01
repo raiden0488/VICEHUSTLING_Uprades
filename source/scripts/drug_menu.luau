@@ -1477,8 +1477,10 @@ end
 local function rt_put(e, id)
 	pcall(vise.native.call, "GRAPHICS::_UPDATE_RENDER_TARGET_ON_ENTITY", "h,i32,i32->i32", e, 0, id)
 end
+-- FORK CHANGE (2): ours is kept for the next time, as other phone apps do. Let go of in the same tick, while
+-- the phone still pointed at it, it left the lock screen on the phone.
 local function real_end()
-	if rt < 0 then
+	if rt_ent == nil then
 		return
 	end
 	-- (gfx() is defined further down, so it is not known here: calling it stopped this script the
@@ -1490,8 +1492,7 @@ local function real_end()
 	if rt_was > 0 and rt_ent and vise.native.handle_valid(rt_ent) then
 		rt_put(rt_ent, rt_was)
 	end
-	pcall(vise.native.call, "GRAPHICS::_DEALLOCATE_RENDER_TARGET", "i32->", rt)
-	rt, rt_ent, q_at, q_wait, q_live = -1, nil, 9999, 0, false
+	rt_ent, q_at, q_wait, q_live = nil, 9999, 0, false
 end
 pcall(vise.on_unload, function(why)
 	if why ~= "shutdown" then
@@ -1635,7 +1636,7 @@ pcall(vise.ui.on_hud, function()
 		end
 		return
 	end
-	if kind == 1 and (rt >= 0 or (CONFIG.real_screen == true and rt_fail < 2 and face_tries < 20 and real())) then
+	if kind == 1 and (rt_ent ~= nil or (CONFIG.real_screen == true and rt_fail < 2 and face_tries < 20 and real())) then
 		return     -- in the phone's own display, or about to be
 	end
 	place()
@@ -1780,7 +1781,7 @@ local function real_step()
 	end
 	if rt_ent ~= phone_ent then
 		local ok, was = pcall(N, "HUD::_GET_ENTITY_RENDER_TARGET_ID", "h,i32->i32", phone_ent, 0)
-		rt_was = ok and type(was) == "number" and was ~= rt and was or -1
+		rt_was = ok and type(was) == "number" and was > 0 and was ~= rt and was or rt_was     -- FORK CHANGE: else the last known
 		rt_put(phone_ent, rt)
 		rt_ent, painted, p_gen = phone_ent, {}, -1
 	end
