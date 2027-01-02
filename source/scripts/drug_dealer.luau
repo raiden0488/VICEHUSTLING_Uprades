@@ -1103,6 +1103,9 @@ local function bag_step()
         bag_now = -1
         return
     end
+    if CONFIG.wt and CONFIG.wt.on then      -- FORK CHANGE (worktop): no bag put on or taken off while you move product about at
+        return                               -- the panel (each press crossed the backpack's line); settled once it closes
+    end
     local total = grams_on_you()
     local want = (B.on and not down and have_pos) and (total > B.duffel_over and 2 or total > B.backpack_over and 1 or 0) or 0
     pcall(game_bag_step, want > 0)
