@@ -340,6 +340,10 @@ function S.ease_step()      -- every tick
 			easy[h] = nil
 			let_go(h)
 			local x, y = at(h)
+			if x and e.x and not e.sent and (x - e.x) ^ 2 + (y - e.y) ^ 2 < 0.5 ^ 2 and me ~= nil and not yes(q("PED::IS_PED_IN_COMBAT", "h,h->b", h, me))
+				and not yes(q("PLAYER::IS_PLAYER_FREE_AIMING_AT_ENTITY", "i32,h->b", 0, h)) then
+				pcall(N, "TASK::TASK_WANDER_STANDARD", "h,f32,i32->", h, 10.0, 10)      -- (he stood there for good)
+			end
 			vise.log(string.format("drug_street: grace time %s: he went %.1f m, fighting you: %s", why,
 				x and e.x and math.sqrt((x - e.x) ^ 2 + (y - e.y) ^ 2) or -1, tostring(me ~= nil and yes(q("PED::IS_PED_IN_COMBAT", "h,h->b", h, me)))))
 		end
