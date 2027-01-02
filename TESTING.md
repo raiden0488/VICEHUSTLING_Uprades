@@ -44,6 +44,7 @@ Not in `main` yet:
 
 | Branch | Seen | Still to see |
 |---|---|---|
+| `claude/project-thread-tk4aln` (the Cooker's and the drug lab's menu as one panel; weights in ounces and pounds by dealer level) | Outside the game: the panel's buttons against a stand-in, and the real `drug_dealer.luau` in the simulator | Everything in the game: the panel at a Cooker and at a lab, stash and take out, break down, pack, Stretch and back, Cook, Move, Remove, the old list with `drug_worktop.luau` deleted |
 | `feature/test-menu` (needs `hidden-setups`) | The self-test, and the row that makes the robbers quieter | The other rows on its pages. "Who sets you up runs" does not force the robbery by itself, and a robbery asked for in the menu can cost that customer: both being fixed |
 
 Known in `hidden-setups`:

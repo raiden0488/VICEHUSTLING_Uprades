@@ -1360,6 +1360,10 @@ local function move(store, ask)
     local ki = nearest_kitchen()       -- set 223: a story home's Cooker stashes too
     local w = house > 0 and "trap house: "
         or (ki > 0 and K_NAME[string.format("%.1f,%.1f", kitchens[ki], kitchens[ki + 1])] == "Cooker") and "Cooker: " or "drug lab: "
+    if CONFIG.wt and CONFIG.wt.on then      -- FORK CHANGE (worktop): the panel shows the numbers
+        vise.log(TAG .. (store and "stashed " or "took out ") .. amount(i, n) .. ": " .. kept[i] .. " there, " .. grams[i] .. " on you")
+        return
+    end
     say(store and ("Stashed " .. amount(i, n) .. " in the " .. w .. kept[i] .. " there now.")
         or ("Took " .. amount(i, n) .. " out of the " .. w .. grams[i] .. " on you."))
 end
@@ -1860,6 +1864,9 @@ pcall(vise.events.on, "drug_list", function(text)
         -- kitchen (the Cook's supplies, at his van).
         local any, at, rows = string.match(text, "^7(!?)@?(%d*)|(.+)$")
         ADMIN.cook, ADMIN.cook_at, ADMIN.cook_any = rows and string.split(rows, "|") or nil, tonumber(at) or 1, any == "!"
+        if rows and CONFIG.wt then      -- FORK CHANGE (worktop): the cook's next list came, so B did not leave his lists
+            CONFIG.wt.re = nil
+        end
     end
 end)
 -- Set 128: what drug_cook.luau made or used goes into or out of the stash on you
@@ -2729,6 +2736,9 @@ local function l_back()
         l_show(l_level == 1 and (l_kind == 4 and 1 or act_shown(l_mode)) or l_drug)
     else
         if l_kind == 7 then
+            if CONFIG.wt and CONFIG.wt.from then      -- FORK CHANGE (worktop): (before he is told: his answer may be his next list)
+                CONFIG.wt.re = tick + 12
+            end
             pcall(vise.events.emit, "drug_cook", "back")
         end
         l_kind = 0
@@ -2755,7 +2765,74 @@ end)
 -- opens when it comes (l_step; up to 5 s). Set 209 ("thats not even the right looking menu": a
 -- player who opened the Plug's menu seconds after loading in got the drawn one): his menu is
 -- no longer drawn for this.
+-- FORK CHANGE (worktop): the Cooker's and the drug lab's menu is one panel, drawn by scripts\drug_worktop.luau, when
+-- that file is there ("drug_worktop" "open" is heard); without it the lists below open as they did. The panel is told
+-- what there is ("s|<C a Cooker, L a lab>|<the bag's items>|<grams on you>|<grams stashed here>|<how pure, percent>|
+-- <1 while the plugin works>", each list in DRUGS' order) whenever it changes, and "x" when you walk off or go down.
+-- It answers with the menu's own "drug_cmd" "k|..." and with "drug_worktop_cmd": here (to "open"), close, move, mark,
+-- cook, cut.
+CONFIG.wt = { on = false, sig = "", from = false, re = nil }
+function CONFIG.wt.tell()
+    local pct = table.create(#DRUGS)
+    for i = 1, #DRUGS do
+        pct[i] = CUT.pct(i)
+    end
+    local sig = "s|" .. (at_cooker() and "C" or "L") .. "|" .. table.concat(carried, ",") .. "|" .. table.concat(grams, ",") .. "|"
+        .. table.concat(kept, ",") .. "|" .. table.concat(pct, ",") .. "|" .. (op ~= nil and "1" or "0")
+    if sig ~= CONFIG.wt.sig then
+        CONFIG.wt.sig = sig
+        pcall(vise.events.emit, "drug_worktop", sig)
+    end
+end
+function CONFIG.wt.open()
+    CONFIG.wt.here = false
+    pcall(vise.events.emit, "drug_worktop", "open")      -- (the panel answers "here" before this comes back)
+    if not CONFIG.wt.here then
+        return false
+    end
+    CONFIG.wt.on, CONFIG.wt.sig, CONFIG.wt.from, CONFIG.wt.re = true, "", false, nil
+    CONFIG.wt.tell()
+    l_tell("o")
+    return true
+end
+function CONFIG.wt.shut(tell)
+    if CONFIG.wt.on then
+        CONFIG.wt.on = false
+        if tell then
+            pcall(vise.events.emit, "drug_worktop", "x")
+        end
+        l_tell("c")
+    end
+end
+pcall(vise.events.on, "drug_worktop_cmd", function(text)
+    if text == "here" then
+        CONFIG.wt.here = true
+    end
+    if not CONFIG.wt.on then
+        return
+    end
+    if text == "close" then
+        CONFIG.wt.shut(false)
+    elseif text == "move" and in_kitchen then
+        CONFIG.wt.shut(false)
+        cooker_move()
+    elseif text == "mark" and in_kitchen then
+        CONFIG.wt.shut(false)
+        want = "k|mark"
+    elseif (text == "cook" or text == "cut") and in_kitchen then
+        CONFIG.wt.shut(false)
+        CONFIG.wt.from = true      -- (B on his first list brings the panel back: l_back, CONFIG.wt.step)
+        pcall(vise.events.emit, "drug_cook", text == "cook" and "open" or "cut")
+    end
+end)
+
 local function l_open(kind)
+    if kind == 2 and CONFIG.wt.open() then      -- FORK CHANGE (worktop)
+        return
+    end
+    if kind ~= 7 then
+        CONFIG.wt.from = false
+    end
     if kind == 3 and s_count < 1 then
         pcall(vise.events.emit, "drug_ui", "ask")
         if L.wait == nil then
@@ -2813,6 +2890,21 @@ end
 -- Every tick: the list's buttons.
 local function l_step()
     -- pcall(l_probe_step)     -- 189q's list check: off since the user saw the rows right (189s)
+    if CONFIG.wt.on then      -- FORK CHANGE (worktop): the panel is up, not a list
+        if down or not in_kitchen then
+            CONFIG.wt.shut(true)
+        else
+            CONFIG.wt.tell()
+        end
+        if l_ask == 2 then
+            l_ask = 0
+        end
+    elseif CONFIG.wt.re ~= nil and tick >= CONFIG.wt.re then      -- B left the cook's lists: the panel again
+        CONFIG.wt.re = nil
+        if l_kind == 0 and in_kitchen and not down then
+            l_ask = 2
+        end
+    end
     local open = l_kind ~= 0
     local up, dn = l_sig(1, CONFIG.key_up, open), l_sig(2, CONFIG.key_down, open)
     local use, back = l_sig(3, CONFIG.key_use, open), l_sig(4, CONFIG.key_back, open)
