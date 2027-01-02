@@ -30,7 +30,7 @@ The changes were written with the help of Claude (AI).
 - One sample button: it hands over what that person likes, else what the area goes for, else what you have most
   of. Offering samples to a gang's own men makes that gang angrier.
 - Now and then a text asks to meet right beside a gang's ground, named in the text. About a third of those are a
-  set-up. This needs gang blocks on the map, which are not in the fork yet, so it does not happen here so far.
+  set-up. It happens where a gang holds a block near that customer's home.
 - **People who refuse a sample say so out loud**, in the game's own voices. (`lib/drug_voice.luau`)
 - Officers are never offered a sample, and the offer shows from 2.5 m instead of 10 m.
 - With The Contractor installed too, the story's characters are not offered samples (its list of them is used, and is not included here).
@@ -62,6 +62,11 @@ The changes were written with the help of Claude (AI).
 - **Who calls the police after refusing a sample depends on the place.** Rich areas call more, rough
   ones less, and people keep quiet where one of the game's gangs is strong. (`lib/drug_area.luau`)
 - Street deals near you use the gang that runs that area.
+- **Gang turf outside Vice City.** The turf map has blocks in Port Gellhorn (three, held by Kolt & Associates) and
+  seven more in Hamlet, Ambrosia, Big Pine and further north, each with its own men standing about in groups. The
+  game's own gang people on such a block count like the block's men when you put them down. A save keeps its
+  turf when the map grows. Phone meets stay off a gang's block unless you sell there with that gang's leave.
+  (`lib/drug_turf.luau`)
 - **Officers who see a sale react**: one star and extra heat if they saw it, a little heat if a
   patrol car passes further off. Only an officer who can see you counts, not the game's own "police
   aware of you".
@@ -141,6 +146,7 @@ Each change also has a branch of its own. What a branch has to pass, and how far
 - Gang street deals in alleys, out of sight (from the log)
 - A customer who drives up in a car the mod made, and the sale at his window
 - Customers who keep one look and one home area, with meets at different places there
+- A gang block in Port Gellhorn: its men in groups, the turf warning text, a phone meet kept off the block
 - The robbers' and customers' lines as subtitles, for playing without the voice pack
 - Set-ups by a hidden crew: the robbery, fighting back, looting your things back, and honest customers who stall,
   bring a friend or move the meet
@@ -159,6 +165,8 @@ Each change also has a branch of its own. What a branch has to pass, and how far
 - The message when you run out
 - The crooked cop past his introduction
 - Catching the customer who set you up (simulator only)
+- The gang blocks outside Port Gellhorn, the game's own gang people counting on a block, a save kept when the
+  map grows (simulator only)
 - How often strangers save your number, and the anger of a gang whose men are offered samples
 
 The changes were played inside a personal setup that also has other mods, with other buttons; this
