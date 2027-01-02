@@ -171,6 +171,33 @@ local function woman(h)
 	return q("PED::IS_PED_MALE", "h->b", h) == false
 end
 
+-- A customer's own voice: cast once and kept with the name (the same woman or man, that is).
+function S.voice_of(who, girl, group)
+	local ok, text = pcall(vise.storage.get, "voices")
+	text = ok and type(text) == "string" and text or ""
+	local was = type(who) == "string" and string.match(";" .. text, ";" .. string.gsub(who, "%p", "%%%0") .. "=([^;]+)") or nil
+	local known = false
+	for _, names in V.GROUP do
+		known = known or table.find(names, was) ~= nil
+	end
+	if known and (V.WOMAN[was] == true) == (girl == true) then
+		return was
+	end
+	local v = V.cast(girl, group)
+	if type(who) == "string" then
+		local parts = {}
+		for name, old in string.gmatch(text, "([^=;]+)=([^;]+)") do
+			if name ~= who then
+				table.insert(parts, name .. "=" .. old)
+			end
+		end
+		table.insert(parts, who .. "=" .. v)
+		pcall(vise.storage.set, "voices", table.concat(parts, ";"))
+		log(who .. " has the voice " .. v .. " from now on")
+	end
+	return v
+end
+
 -- e: { say, emit, street, voices, rivals, tps, cash, hex, ask, save, load, stash, done, find, moved }
 function S.init(e)
 	E, V, R = e, e.voices, e.rivals
@@ -382,9 +409,8 @@ pcall(vise.events.on, "drug_admin", function(text)
 	local w = string.match(tostring(text), "^t|(%l+)$")
 	if E and (w == "stall" or w == "friend" or w == "move" or w == "runs") then
 		want = w
-		if w == "runs" then
-			E.emit("drug_admin", "gang")
-		end
+		-- ("runs": drug_orders.luau makes the next order a set-up. Telling it from in here came too early: the event
+		-- itself reached it after that and wiped it out.)
 		E.say(w == "runs" and "Test: your next texted order is a set-up, and the customer runs from it."
 			or "Test: your next texted order is an honest one, and " .. (w == "stall" and "the customer takes their time. Get out of the car to meet them." or w == "friend" and "a friend stands about. Get out of the car to meet them."
 			or "the customer moves the meet."))
@@ -811,7 +837,7 @@ local function meet_step(me, px, py, pz, foot)
 			if h then
 				s.him = h
 				if V then
-					s.voice = V.cast(woman(h), s.group)
+					s.voice = S.voice_of(s.job.who, woman(h), s.group)
 				end
 			end
 		end

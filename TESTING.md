@@ -38,7 +38,7 @@ All of them compile with no new unknown globals. None has been through part 3 ye
 
 ### Newer branches
 
-`feature/hidden-setups` and `feature/voice-text` passed and are in `main` (2027-01-01): see the list of passed branches below.
+`feature/hidden-setups`, `feature/voice-text`, `feature/car-customers` and `feature/regulars` are in `main`: see the lists below.
 
 Not in `main` yet:
 
@@ -70,6 +70,7 @@ Known in `hidden-setups`:
 | Branch | Seen | Still to see |
 |---|---|---|
 | `feature/street-customers` with `feature/car-customers` (in `main` since 2027-01-02) | Walk-ups and their lines. A customer in a car the mod made out of view: he drove up in 20 s, the front windows were open, the sale and the lean-in at the window worked, he drove on (seen by the player, and in the log) | A robbery by a walk-up and looting him back. For the cars: what happens when no car can be made or it will not drive (simulator only) |
+| `feature/regulars` (in `main` since 2027-01-02) | Seen by the player, in the log and in the save: customers keep one look and one home area, text from far away and meet there, at different places; customers who shared one home point were moved apart; a meet beside gang turf with the gang's name in the text | How often strangers save the number; the one sample button; the anger of a gang whose men get samples; a turf-side meet that came by chance or was a set-up. Turf-side meets need gang blocks, which the fork does not have yet |
 | `feature/area-looks` | Log: customers were picked from the area's people, and bought | That they look right |
 | `feature/handshake` | The handshake | The fist bump |
 | `feature/sample-refusals` | Spoken refusals | No offer for story characters |
