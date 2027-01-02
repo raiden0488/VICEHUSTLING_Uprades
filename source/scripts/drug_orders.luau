@@ -86,6 +86,7 @@ local CONFIG = {
     -- soundset; secs: how long one ring sounds (the file's 1.1 s); bank: a script audio bank to
     -- register first (none is needed).
     ring_game = { on = true, set = "cellphone_ringtones", sound = "cellphone_ringtone_01", secs = 1.1, bank = "" },
+    meet_clear = 120,            -- FORK CHANGE: metres from you no meet is ever set within
     drop_min = 150,              -- metres from you to the drop-off
     drop_max = 380,
     -- Set 189z ("all the customers keep spawning exactly on the plugs"): no meeting spot this
@@ -346,6 +347,34 @@ local function look(drug, who)
     return set[(h // 7) % #set + 1], kind
 end
 
+-- FORK CHANGE: do they go for this drug: the kind of person it is (the lists above, as in the tutorial), or the area
+-- (the weights of lib\drug_rivals.luau: its favourite, and what comes close to it). Second: the words for the log.
+-- as: a kind that is known already ("street", "gang"). Third: 2 for the person, 1 for the area, 0 for neither.
+function LOOKS.likes(drug, model, x, y, as)
+    for _, kind in LOOKS.by[drug] or {} do
+        if kind == as then
+            return true, "what " .. kind .. " people like", 2
+        end
+        for _, list in LOOKS[kind] do
+            if table.find(list, model) then
+                return true, "what " .. kind .. " people like", 2
+            end
+        end
+    end
+    if LOOKS.rv then
+        local w, place = LOOKS.rv.weights(x, y)
+        local top = 0
+        for _, n in w do
+            top = math.max(top, n)
+        end
+        if (w[drug] or 0) >= top * 0.6 then
+            return true, "popular in " .. tostring(place), 1
+        end
+        return false, "not what they or " .. tostring(place) .. " go for", 0
+    end
+    return false, "not what they go for", 0
+end
+
 -- What they write: the order ("3 g of Weed") and the dollars go in.
 local LINES = {
     "yo you around? need %s, got $%d on me",
@@ -505,8 +534,36 @@ end
 -- FORK CHANGE: the looks of a customer who has a
 -- spot come from the game's own people there (scripts\lib\drug_locals.luau); look() above is left for when nobody is
 -- known there. `near`: you are close, so the spot itself is asked. Not once he stands there, nor for a walk-up.
+do      -- FORK CHANGE: one look and one area for everyone on your line (scripts\lib\drug_regulars.luau)
+    local ok, m = pcall(require, "drug_regulars")
+    LOOKS.re = ok and type(m) == "table" and type(m.init) == "function" and m or nil
+    if LOOKS.re then
+        LOOKS.re.init({ get = CONFIG.sv_get, set = CONFIG.sv_set, log = function(t) vise.log(TAG .. t) end, line = line })
+    else
+        vise.log(TAG .. "no lib\\drug_regulars.luau: customers change looks and meet you anywhere (" .. tostring(m) .. ")")
+    end
+end
+function LOOKS.far(c)
+    return LOOKS.re ~= nil and have_pos and LOOKS.re.far(c, px, py)
+end
+-- He is made as he is now: that is him from now on.
+function LOOKS.keep(o)
+    if LOOKS.re and o.c ~= nil and o.him == nil and LOOKS.re.look(o.who) == nil then
+        LOOKS.re.keep(o.who, o.model)
+        o.c.model = o.model
+    end
+end
 function LOOKS.fit(o, near)
-    if o.fit or o.q or o.him ~= nil or not LOOKS.lo then
+    if o.fit or o.q or o.him ~= nil then
+        return false
+    end
+    local own = LOOKS.re and o.c ~= nil and LOOKS.re.look(o.who) or nil
+    if own then
+        o.model, o.fit = own, true
+        vise.log(TAG .. "look: " .. o.who .. " as always (" .. own .. ")")
+        return true
+    end
+    if not LOOKS.lo then
         return false
     end
     local girl = string.find(LOOKS.girls, " " .. o.who .. " ", 1, true) ~= nil
@@ -521,6 +578,7 @@ function LOOKS.fit(o, near)
         return false
     end
     o.model, o.fit = model, true
+    LOOKS.keep(o)
     vise.log(TAG .. "look: " .. o.who .. " is one of the people seen " .. (near and "at the spot, in " or "in ") .. place .. " (" .. model .. ")")
     return true
 end
@@ -562,7 +620,7 @@ level_note = function()
 end
 
 pcall(vise.events.on, "drug_admin", function(text)
-    admin.ask = type(text) == "string" and text or nil
+    admin.ask = type(text) == "string" and (text == "t|runs" and "gang" or text) or nil      -- FORK CHANGE: that test is a set-up too
 end)
 
 local function down(key)
@@ -654,7 +712,54 @@ pcall(vise.events.on, "drug_plug_spots", function(text)
         AVOID[src] = t
     end
 end)
+-- FORK CHANGE: gang blocks (lib\drug_turf.luau tells them every 5 s: "x|y|side|leave;..."). A phone meet stays off a block
+-- a gang holds, and 30 m round it, unless you sell there with that gang's leave. After 16 tries without a place it may be
+-- on one after all (somebody who lives in the middle of a block still has to meet you somewhere).
+-- A meet by a gang's ground may be a set-up, and the player can tell so going in. But turf is a sign, not a giveaway: `share` of 100 texts from somebody who lives near a block (and is
+-- not yet trusted) ask for a meet right beside it, in the strip of `margin` metres round the block that no other meet
+-- uses; `bad` of 100 of those are a set-up, the rest are honest. Saying no to such a text, or leaving it, costs nothing.
+local TURF = { blocks = {}, margin = 30, said = 0, share = 8, bad = 35, reach = 450, aim = nil, test = false }
+pcall(vise.events.on, "drug_turf_blocks", function(text)
+    local t = {}
+    for part in string.gmatch(tostring(text), "[^;]+") do
+        local x, y, side, leave, gang = string.match(part, "^([-%d%.]+)|([-%d%.]+)|([%d%.]+)|(%d)|?([^|]*)")
+        if x and leave == "0" then
+            table.insert(t, { tonumber(x), tonumber(y), tonumber(side) / 2 + TURF.margin, gang ~= "" and gang or nil })
+        end
+    end
+    TURF.blocks = t
+end)
+-- On a gang's block or the strip round it (whatever try it is).
+local function turf_at(x, y)
+    for _, b in TURF.blocks do
+        if math.abs(x - b[1]) < b[3] and math.abs(y - b[2]) < b[3] then
+            return b
+        end
+    end
+    return nil
+end
+-- In the strip round block b: outside the block itself (9 m clear), so its men do not take it for a sale on their ground.
+local function turf_strip(b, x, y)
+    local d = math.max(math.abs(x - b[1]), math.abs(y - b[2]))
+    return d > b[3] - TURF.margin + 9 and d < b[3]      -- (9 m: the turf part goes by where YOU stand, up to a second late)
+end
+local function on_turf(x, y)
+    if tries >= 16 or TURF.aim then      -- (a meet beside turf: drug_orders looks at the strip itself)
+        return false
+    end
+    if turf_at(x, y) then
+        TURF.said += 1
+        if TURF.said % 40 == 1 then
+            vise.log(TAG .. "meeting spot: not on a gang's block (" .. TURF.said .. " places passed over so far)")
+        end
+        return true
+    end
+    return false
+end
 local function near_plug(x, y)
+    if on_turf(x, y) then
+        return true
+    end
     local r2 = CONFIG.plug_clear * CONFIG.plug_clear
     for k, t in AVOID do
         for _, q in (k == "open" and {} or t) do
@@ -668,10 +773,21 @@ end
 
 -- (Set 200: with near_lo and near_hi, a spot that many metres from you for a walk-up to come from.)
 local function find_spot(c, near_lo, near_hi)
-    local home = near_lo == nil and c ~= nil and c.hx ~= nil and (c.hx - px) ^ 2 + (c.hy - py) ^ 2 < 1500 * 1500 and tries % 3 ~= 2
+    local home = near_lo == nil and c ~= nil and c.hx ~= nil and not admin.here
+        and (LOOKS.re ~= nil or (c.hx - px) ^ 2 + (c.hy - py) ^ 2 < 1500 * 1500 and tries % 3 ~= 2)      -- FORK CHANGE: always where they live
     local cx, cy, cz, lo, hi = px, py, pz, near_lo or CONFIG.drop_min, near_hi or CONFIG.drop_max
     if home then
         cx, cy, cz, lo, hi = c.hx, c.hy, c.hz, 20, 140
+        if LOOKS.re ~= nil and LOOKS.re.CONFIG.home_hi then      -- FORK CHANGE: a wider round (the same beach four times)
+            lo, hi = LOOKS.re.CONFIG.home_lo, LOOKS.re.CONFIG.home_hi
+        end
+        local d2 = (c.hx - px) ^ 2 + (c.hy - py) ^ 2      -- in their area but the map round their home may not be there: round you as well
+        if d2 > 350 * 350 and d2 < 700 * 700 and tries % 2 == 1 then
+            home, cx, cy, cz, lo, hi = false, px, py, pz, CONFIG.drop_min, CONFIG.drop_max
+        end
+    end
+    if TURF.aim and near_lo == nil then      -- FORK CHANGE: beside a gang's block: round a point of the strip
+        home, cx, cy, cz, lo, hi = false, TURF.aim[1], TURF.aim[2], TURF.aim[3], 0, 20
     end
     local angle = math.random() * 2 * math.pi
     local far = lo + math.random() * (hi - lo)
@@ -709,7 +825,7 @@ local function find_spot(c, near_lo, near_hi)
     end
     local dx, dy = x - cx, y - cy
     local d = math.sqrt(dx * dx + dy * dy)
-    if d < lo * 0.6 or d > hi * 1.4 or (home and (x - px) ^ 2 + (y - py) ^ 2 < 60 * 60) then
+    if d < lo * 0.6 or d > hi * 1.4 + (TURF.aim and 12 or 0) or (home and (x - px) ^ 2 + (y - py) ^ 2 < CONFIG.meet_clear ^ 2) then
         return nil
     end
     if near_lo ~= nil then          -- set 200: on your level, or he could not walk to you
@@ -797,7 +913,11 @@ local function line_find(who)
 end
 
 -- Saved as "who|model|drug|loyalty|sales|x|y|z;...", and told to the screen scripts.
-local function line_save()
+local line_save
+if LOOKS.re then      -- FORK CHANGE: lib\drug_regulars.luau moves customers who share one home point apart, and keeps that
+    LOOKS.re.hook = { keep = function() line_save() end, off = function(x, y) return turf_at(x, y) ~= nil end }
+end
+function line_save()
     local parts, tell = table.create(#line), table.create(#line)
     for i, c in line do
         parts[i] = string.format("%s|%s|%s|%d|%d|%s", c.who, c.model, DRUGS[c.fav].name, c.loy, c.n,
@@ -832,9 +952,14 @@ if type(CONFIG.sn) ~= "table" or type(CONFIG.sn.step) ~= "function" or type(CONF
 end
 
 -- Someone new has your number: a name nobody on your line has. Nil when the line is full.
-local function line_add(fav, x, y, z, loy)
+-- (FORK CHANGE: seen: { model, girl, who } of the person you met, when it is one.)
+local function line_add(fav, x, y, z, loy, seen)
     local free = {}
     for _, s in CUSTOMERS do
+        local name = string.match(s, "^(.-)|")
+        if seen and ((seen.who and seen.who ~= name) or (seen.girl ~= nil and seen.girl ~= (string.find(LOOKS.girls, " " .. name .. " ", 1, true) ~= nil))) then
+            continue
+        end
         if not line_find(string.match(s, "^(.-)|")) and not (CONFIG.away and CONFIG.away(string.match(s, "^(.-)|"))) then      -- (set 237 merge: not the name of someone away)
             table.insert(free, s)
         end
@@ -844,6 +969,12 @@ local function line_add(fav, x, y, z, loy)
     end
     local who, model = string.match(free[math.random(#free)], "(.-)|(.*)")
     local c = { who = who, model = model, fav = fav, loy = loy or 3, n = 0, hx = x, hy = y, hz = z, at = tick + 60 * TPS }
+    if seen and seen.model then
+        c.model = seen.model
+    end
+    if LOOKS.re then
+        LOOKS.re.keep(who, seen and seen.model or nil)
+    end
     table.insert(line, c)
     line_save()
     return c
@@ -953,8 +1084,12 @@ local function choose_next()
             has = has or o.c == e
         end
         if (tick >= e.at or admin.now) and not has then      -- (set 189z14: the admin row asks anyone)
-            total += 2 + e.loy
-            if math.random() * total < 2 + e.loy then
+            local w = (2 + e.loy) / (LOOKS.far(e) and LOOKS.re.CONFIG.far_share or 1)      -- FORK CHANGE: people near you first
+            if admin.now and LOOKS.far(e) then
+                w /= 1000
+            end
+            total += w
+            if math.random() * total < w then
                 c = e
             end
         end
@@ -963,7 +1098,8 @@ local function choose_next()
     -- Plug's first numbers (robbers and lost regulars leave it) fills up again by word of mouth,
     -- one number at a time, so there is always somebody who can text.
     if c == nil and #line < CONFIG.line_start and not (CONFIG.burner.m and CONFIG.burner.m.wait()) then      -- (set 237: not while your loyal ones are still finding the new number)
-        local e = line_add(pick_drug() or 1, nil, nil, nil, 3)
+        local f = LOOKS.re and line[math.random(math.max(1, #line))] or nil      -- FORK CHANGE: a friend lives where they live
+        local e = line_add(pick_drug() or 1, f and f.hx, f and f.hy, f and f.hz, 3)
         if e ~= nil then
             e.at = tick + 20 * TPS
             vise.log(TAG .. e.who .. " got your number from a friend: " .. #line .. " on your line")
@@ -1019,24 +1155,119 @@ local function try_new_offer()
         end
         over, small = nil, true
     end
-    local x, y, z = find_spot(p.c)
-    if spot_ok then     -- set 113: alleys and quiet corners first (lib\drug_spot.luau)
-        x, y, z = SPOT.pick(p, x, y, z, tries, N)
+    -- FORK CHANGE: a test text while nobody on your line lives around here: they come over to you, this once.
+    local far = LOOKS.far(p.c)
+    admin.here = nil      -- (a test text meets where they live too: you drive there)
+    local x, y, z = nil, nil, nil
+    local known_n = nil
+    -- FORK CHANGE: now and then beside a gang's block (see TURF above). Rolled once a text; given up after 10 tries.
+    if p.turf == nil then
+        p.turf = false
+        local c = p.c
+        if LOOKS.re ~= nil and c.hx ~= nil and (TURF.test or (c.loy < CONFIG.trusted and admin.job == nil and math.random(100) <= TURF.share)) then
+            local best, bd = nil, TURF.reach
+            for _, b in TURF.blocks do
+                local d = math.max(0, math.max(math.abs(c.hx - b[1]), math.abs(c.hy - b[2])) - b[3])
+                if d < bd then
+                    best, bd = b, d
+                end
+            end
+            p.turf = best or false
+            if TURF.test then
+                say(best and "Test: this text asks for a meet beside gang turf." or "Test: no gang block within " .. TURF.reach .. " m of where " .. c.who .. " lives.")
+                TURF.test = false
+            end
+        end
+    end
+    if p.turf and tries >= 10 then
+        vise.log(TAG .. "meeting spot: no place beside the gang's block for " .. p.c.who .. " in 10 tries: an ordinary one")
+        p.turf = false
+    end
+    if p.turf then
+        local b = p.turf
+        local h, side, along = b[3] - TURF.margin / 2 + 4, math.random(4), (math.random() * 2 - 1) * (b[3] - TURF.margin / 2)
+        local ax = side == 1 and b[1] + h or side == 2 and b[1] - h or b[1] + along
+        local ay = side == 3 and b[2] + h or side == 4 and b[2] - h or b[2] + along
+        if (ax - px) ^ 2 + (ay - py) ^ 2 < 350 ^ 2 then      -- the map is there: the game finds the ground
+            TURF.aim = { ax, ay, pz }
+            x, y, z = find_spot(p.c)
+            TURF.aim = nil
+        else
+            tries += 1
+            local s, n = LOOKS.re.spot({ who = p.c.who, hx = b[1], hy = b[2] }, function(kx, ky)
+                return not turf_strip(b, kx, ky)
+            end)
+            if s then
+                x, y, z, known_n = s[1], s[2], s[3], n
+            end
+        end
+        if x ~= nil and (not turf_strip(b, x, y) or (x - px) ^ 2 + (y - py) ^ 2 < 60 ^ 2) then
+            x = nil
+        end
+        if x == nil then
+            return
+        end
+    end
+    -- The map is only there for a few hundred metres round you: further off the game finds no ground to meet on
+    -- ("no place to meet" when you were 1,100 m from everybody's home). So: places known to work there.
+    local off = LOOKS.re ~= nil and p.c.hx ~= nil and (p.c.hx - px) ^ 2 + (p.c.hy - py) ^ 2 > 350 * 350
+    if x == nil and LOOKS.re ~= nil and p.c.hx ~= nil and (off and (tries == 0 or tries >= 6) or tries >= 22) then
+        local s, n = LOOKS.re.spot(p.c, function(ax, ay)
+            -- (never right by you: one meet was the very place you had just sold at)
+            local hit = near_plug(ax, ay) or (busy and (job_x - ax) ^ 2 + (job_y - ay) ^ 2 < 15 ^ 2) or (ax - px) ^ 2 + (ay - py) ^ 2 < CONFIG.meet_clear ^ 2
+
+            for _, o in queue do
+                hit = hit or (o.x - ax) ^ 2 + (o.y - ay) ^ 2 < 15 ^ 2
+            end
+            return hit
+        end)
+        if s and (n >= 3 or tries >= 6) then
+            x, y, z = s[1], s[2], s[3]
+            known_n = n
+            vise.log(TAG .. "meeting spot: one of " .. n .. " known where " .. p.c.who .. " lives")
+        end
+    end
+    if x == nil then
+        x, y, z = find_spot(p.c)
+        if spot_ok then     -- set 113: alleys and quiet corners first (lib\drug_spot.luau)
+            x, y, z = SPOT.pick(p, x, y, z, tries, N)
+        end
+    end
+    local found = x ~= nil and known_n == nil and not p.turf
+    if x ~= nil and known_n == nil and not p.turf and tries < 12 and LOOKS.re ~= nil and LOOKS.re.stale ~= nil and (LOOKS.re.stale(p.c.who, x, y)) then
+        x = nil      -- FORK CHANGE: not where you met them the last few times
     end
     if x == nil then
         return
     end
+    if LOOKS.re ~= nil and LOOKS.re.met ~= nil then
+        local _, near = LOOKS.re.stale(p.c.who, x, y)
+        vise.log(TAG .. string.format("meeting spot: %s at %.0f %.0f, %s, %s; %d places known round their home", p.c.who, x, y,
+            known_n and "one of " .. known_n .. " known places" or "found by the game on try " .. tries,
+            near and string.format("%.0f m from the nearest of their last meets", near) or "their first remembered meet", LOOKS.re.count(p.c)))
+        if p.turf then
+            vise.log(TAG .. "meeting spot: beside " .. (p.turf[4] or "a gang") .. "'s block (the strip round it)")
+        end
+        LOOKS.re.met(p.c.who, x, y)
+        if found then
+            LOOKS.re.found(x, y, z)
+        end
+    end
     pending = nil
     local c, pick = p.c, p.drug
     c.at = tick + math.floor((CONFIG.reorder_seconds - c.loy * 12) * (0.75 + math.random() * 0.5) * TPS)
-    admin.now = nil
+    if admin.here then
+        vise.log(TAG .. "a test: nobody on your line lives around here, so " .. c.who .. " comes over")
+    end
+    local there = LOOKS.re and LOOKS.re.place(admin.here and x or c.hx or x, admin.here and y or c.hy or y) or nil
+    admin.now, admin.here = nil, nil
     local k, price = size_and_price(pick, c.loy, nil, over)
     if c.loy >= 8 then
         price = math.floor(price * 1.1 + 0.5)       -- a tip
     end
     local model, kind = look(pick, c.who)       -- set 204: who comes goes by the drug
     offer = { who = c.who, model = model, c = c, drug = pick, qty = SIZE_G[k], price = price, x = x, y = y, z = z,
-        left = CONFIG.offer_seconds * TPS,
+        left = CONFIG.offer_seconds * TPS, turf = p.turf or nil,
         what = what_of(pick, k) }
     vise.log(TAG .. "look: " .. c.who .. " for " .. DRUGS[pick].name .. " is one of the " .. kind .. " people (" .. model .. ")")
     LOOKS.fit(offer)        -- FORK CHANGE: or one of the people of that area
@@ -1045,6 +1276,11 @@ local function try_new_offer()
     if post.po then post.po.offer(offer) end        -- set 237 (poach): one of his asks his price
     if c.out then       -- set 237 (snitch): "I'm out."
         offer.line, c.out = c.out .. offer.line, nil
+    end
+    if there then       -- FORK CHANGE: where it is, before you say yes
+        offer.line = offer.line .. (string.find(offer.line, "[%.%?!]$") and " " or ". ") .. (offer.turf
+            and "Meet me over by " .. (offer.turf[4] and offer.turf[4] .. " turf" or "the gang's block") .. " in " .. there .. "."
+            or "Meet me in " .. there .. ".")
     end
     tries = 0
     dirty = true
@@ -1056,7 +1292,7 @@ end
 
 -- After a sale, a trusted customer sometimes gives a friend your number.
 local function referral(c)
-    if c.loy < CONFIG.trusted or math.random(100) > CONFIG.referral then
+    if math.random(100) > (LOOKS.re and LOOKS.re.word(c.loy, CONFIG.trusted) or c.loy < CONFIG.trusted and 0 or CONFIG.referral) then      -- FORK CHANGE
         return
     end
     local new = line_add(math.random(2) == 1 and c.fav or (pick_drug() or c.fav), c.hx, c.hy, c.hz)
@@ -1329,15 +1565,18 @@ end
 -- own gang; the helper plugin's trap is off then. Nobody listens (the lib is missing or off): the plugin's, as before.
 -- A big order from somebody new is the likelier one (lib\drug_risk.luau's factor, as for the robbers).
 local function setup_roll(o)
-    CONFIG.own_trap = nil
+    CONFIG.own_trap, CONFIG.forced, CONFIG.tested = nil, false, admin.job ~= nil
     if o.walk then
         return
     end
     local f, bad, p = admin.job, false, 0
+    -- Seen 2027-01-02 03:47 UTC: "Test: next order is a stick-up" took a customer of loyalty 10 off the line, and with him the
+    -- $154 he owed. Whatever the admin menu asks for costs you nobody.
+    CONFIG.forced = f == "gang"
     if f == "gang" then
         bad = true
     elseif f == nil and not (o.c ~= nil and o.c.loy >= CONFIG.trusted) and not (CONFIG.guards_from > 0 and o.qty >= CONFIG.guards_from) then
-        p = CONFIG.rob_of(CONFIG.gang_chance, o)
+        p = o.turf and TURF.bad or CONFIG.rob_of(CONFIG.gang_chance, o)
         bad = math.random() * 100 < p
     end
     local men, women = {}, {}
@@ -1440,6 +1679,10 @@ local function take_offer(hours)
         say("You have too many orders already.")
         return
     end
+    if LOOKS.re and o.c ~= nil and o.c.hx == nil then      -- FORK CHANGE: one of the Plug's first numbers: this is their part of town
+        o.c.hx, o.c.hy, o.c.hz = o.x, o.y, o.z
+        line_save()
+    end
     pcall(ear_on)
     if hours > 0 then
         say(o.who .. ": bet, " .. clock_text((last_mod or 0) + hours * 60) .. " then. " .. o.what .. ", $" .. o.price .. ".")
@@ -1500,6 +1743,8 @@ local function job_done(text)
     risk_line()
     if c ~= nil and price == nil and tick < quiet.till then
         vise.log(TAG .. c.who .. "'s order was lost in the quiet time: no loyalty lost")     -- set 190
+    elseif c ~= nil and price == nil and CONFIG.forced then
+        vise.log(TAG .. c.who .. "'s order was a set-up you asked for in the admin menu: no loyalty lost")      -- FORK CHANGE
     elseif c ~= nil and price == nil and walk then
         vise.log(TAG .. c.who .. " walked up and left with nothing: no loyalty lost")        -- set 200
     elseif c ~= nil and price == nil and CONFIG.tk and CONFIG.tk.refused(c) then
@@ -1511,6 +1756,9 @@ local function job_done(text)
         if CONFIG.tk then CONFIG.tk.sold(c, price, j) end      -- set 237: on tick he owes it; someone who owes pays
         if CONFIG.dro then CONFIG.dro.sold(c.who, c.loy) end      -- set 237: word of a drought
         if post.po then post.po.sold(c, price) end      -- set 237 (poach)
+        if LOOKS.re and not walk then
+            LOOKS.re.sold(job_x, job_y, job_z)      -- FORK CHANGE: a spot that works
+        end
         if c.hx == nil and not walk then
             c.hx, c.hy, c.hz = job_x, job_y, job_z      -- where they live, more or less
         end
@@ -1524,6 +1772,22 @@ local function job_done(text)
             line_loy(c, 1)
             if post.sd then post.sd.sold(c, say) end        -- set 237
             referral(c)
+        end
+    end
+    -- FORK CHANGE: a stranger who bought from you posted up may save your number: as he is, where he is.
+    -- (1 in 4 when it is a drug that they or the area go for, else less: LOOKS.likes, as the tutorial has it.)
+    local odds = 0
+    if walk and c == nil and price ~= nil and LOOKS.re then
+        local keen, why = LOOKS.likes(DRUGS[j.drug].name, j.model, px, py)
+        local n
+        odds, n = LOOKS.re.odds(keen, px, py)
+        vise.log(TAG .. string.format("%s bought %s: %s; %d customers around here, saves your number %.1f of 100", j.who, DRUGS[j.drug].name, why, n, odds))
+    end
+    if walk and c == nil and price ~= nil and LOOKS.re and math.random() * 100 < odds then
+        local new = line_add(j.drug, px, py, pz, nil, { model = j.him ~= nil and j.model or nil, who = j.who })
+        if new ~= nil then
+            if CONFIG.RISK then pcall(CONFIG.RISK.joined, new.who) end
+            say(new.who .. " saved your number. " .. #line .. " on your line.")
         end
     end
     if price ~= nil then
@@ -1551,7 +1815,7 @@ local function post_who()
             for _, o in queue do
                 has = has or o.c == e
             end
-            if tick >= e.at and not has then
+            if tick >= e.at and not has and not LOOKS.far(e) then
                 n += 1
                 if math.random(n) == 1 then
                     c = e
@@ -1631,6 +1895,10 @@ function post.real()
     end
     post.last = math.max(post.last or 0, tick)
     post.car_t = nil
+    if post.test and e and e.car then
+        post.test = nil
+        say(string.format("Test: a driver %.0f m away is on his way to you. Stay where you are.", e.d))
+    end
     if e == false then          -- asked, and not interested
         post.next = tick + math.random(3, 9) * TPS
         return
@@ -1658,6 +1926,45 @@ function post.real()
     else
         post.next = tick + 30 * TPS
     end
+end
+
+-- The test "next customer by car" says how it stands, every 12 seconds: waiting and not working look the same otherwise.
+function post.car_test()
+    if not post.test or tick < post.test_at then
+        return
+    end
+    post.test_at = tick + 12 * TPS
+    local me = post.st and post.st.me() or nil
+    local cars = post.cars
+    local cop = me and post.st.police(px, py, pz, true) or nil
+    local n, why = 0, ""
+    if cars then
+        n, why = cars.tally()
+    end
+    local left = math.max(0, (post.test - tick) // TPS)
+    local text
+    if tick >= post.test then
+        post.test = nil
+        text = "Test over: nobody pulled over in 3 minutes" .. (n > 0 and " (" .. n .. " drivers seen: " .. why .. ")." or ", no driver came close.") .. " Pick it again where there is some traffic within 150 m."
+    elseif busy then
+        text = "Test waits: finish the customer you have first."
+    elseif not dealing or not has_stock then
+        text = not dealing and "Test waits: dealing is off." or "Test waits: you have nothing to sell."
+    elseif me ~= nil and not post.st.on_foot(me) then
+        text = "Test waits: get out of the car. Drivers only pull over for you on foot."
+    elseif post.fast then
+        text = "Test waits: stand still."
+    elseif cop ~= nil and cop <= post.st.CONFIG.shy then
+        text = "Test waits: police are close by."
+    elseif cars and not cars.side(px, py, pz) then
+        text = "Test: no curb within " .. cars.CONFIG.kerb .. " m of you, nobody can stop here. Move closer to a road."
+    else
+        text = string.format("Test: looking for a driver, %d s left. %s", left, n == 0 and "None close enough so far." or n .. " seen: " .. why .. ".")
+    end
+    if cars and cars.seen then
+        vise.log(TAG .. "car test: " .. cars.seen())
+    end
+    say(text)
 end
 
 -- One try at a walk-up: who, what, and a place a little way off for him to come from.
@@ -1819,6 +2126,7 @@ local function post_step()
         post.dry = true
         say(has_any and "All you have left is switched off: nobody comes up to you." or "You're out: nobody comes up to you till you have more.")
     end
+    post.car_test()
     if busy or switching ~= nil or rob_hold ~= 0 or not dealing or not has_stock or not have_pos or post.fast then
         return
     end
@@ -1990,7 +2298,9 @@ local function risk_look()
     if gang and (now == 0x91 or now == 0x8F) and LOOKS.rv then      -- FORK CHANGE: who they are, for their pockets
         LOOKS.rv.start(job_x, job_y, job_z, LOOKS.me)
     end
-    if (now == 0x91 or now == 0x92) and line_drop(job_c) then
+    if (now == 0x91 or now == 0x92) and CONFIG.tested then
+        vise.log(TAG .. tostring(job_who) .. " set you up, but it was asked for: stays on your line")
+    elseif (now == 0x91 or now == 0x92) and line_drop(job_c) then
         vise.log(TAG .. job_who .. " set you up: off your line")
     end
     if now == 0x94 then
@@ -2026,6 +2336,19 @@ local function where()
         have_pos = ok2 and type(x) == "number" and type(y) == "number" and type(z) == "number"
         if have_pos then
             px, py, pz = x, y, z
+            LOOKS.wn = (LOOKS.wn or 0) + 1
+            if LOOKS.re and LOOKS.re.found and LOOKS.wn % 28 == 14 then      -- FORK CHANGE: and every 10 s one place round you where people could meet
+                local t0 = tries
+                local ax, ay, az = find_spot(nil, 70, 300)
+                tries = t0
+                local b = ax ~= nil and turf_at(ax, ay) or nil      -- (the strip round a gang's block too: for the meets beside turf)
+                if ax ~= nil and (not near_plug(ax, ay) or (b ~= nil and turf_strip(b, ax, ay))) then
+                    LOOKS.re.found(ax, ay, az)
+                end
+            end
+            if LOOKS.re and LOOKS.wn % 28 == 0 then      -- FORK CHANGE: every 10 s: where you walk, somebody can meet you later
+                LOOKS.re.walked(ped, x, y, z)
+            end
         end
     else
         have_pos = false
@@ -2088,7 +2411,7 @@ local function act_on(act)
             activate(o)
         end
     elseif offer ~= nil and act == "no" then
-        if not (post.sd and post.sd.let(offer.who, #queue, tick < quiet.till)) then     -- set 237
+        if not (post.sd and post.sd.let(offer.who, #queue, tick < quiet.till)) and not LOOKS.far(offer.c) and not offer.turf then     -- set 237 (FORK CHANGE: nothing lost while you are away, or for a meet beside gang turf)
         line_loy(offer.c, -1)
         end
         offer = nil
@@ -2334,12 +2657,6 @@ local function sample_give()
         offered, offered_n = { [s_ped] = true }, 1
     end
     sample_drop()
-    local pick, most = nil, 0
-    for i = 1, #DRUGS do
-        if selling(i) and grams[i] > most then
-            pick, most = i, grams[i]
-        end
-    end
     local r, join, kind = math.random(100), CONFIG.sample_join, "someone"
     local okm, m = pcall(N, "ENTITY::GET_ENTITY_MODEL", "h->u64", ped)
     m = (okm and m ~= nil) and string.lower(string.gsub(tostring(m), "^0[xX]", "")) or "unknown"
@@ -2349,10 +2666,30 @@ local function sample_give()
     elseif string.find(KINDS[2], " " .. m .. " ", 1, true) then
         join, kind = CONFIG.sample_join_gang, "a gang member"
     end
-    vise.log(TAG .. "sample to " .. kind .. " (model " .. m .. "): " .. r .. " against " .. join)
+    -- FORK CHANGE (one button, and it picks): what they like, else what the area goes for, else what you have
+    -- most of. They take it as often as before; the number is saved at the odds of a stranger who buys from you.
+    local pick, most, rank, words = nil, 0, -1, ""
+    for i = 1, #DRUGS do
+        if selling(i) and grams[i] >= 1 then
+            local _, w, k = LOOKS.likes(DRUGS[i].name, m, px, py, kind == "a vagrant" and "street" or kind == "a gang member" and "gang" or nil)
+            if k > rank or (k == rank and grams[i] > most) then
+                pick, most, rank, words = i, grams[i], k, w
+            end
+        end
+    end
+    local take = CONFIG.sample_take
+    if LOOKS.re then
+        local odds = LOOKS.re.odds(rank > 0, px, py)
+        take, join = math.max(0, join + take - odds), odds
+    end
+    vise.log(TAG .. "sample to " .. kind .. " (model " .. m .. "): " .. (pick and DRUGS[pick].name or "nothing") .. ", " .. words .. "; "
+        .. string.format("%d, number up to %.1f, takes it up to %.0f", r, join, join + take))
+    if pick ~= nil and kind == "a gang member" then      -- FORK CHANGE: their gang minds, taken or not (lib\drug_turf.luau)
+        pcall(vise.events.emit, "drug_gang_sample", string.format("%s|%.1f|%.1f", m, px, py))
+    end
     if pick == nil then
         return
-    elseif r > join + CONFIG.sample_take then
+    elseif r > join + take + 0.001 then
         say("Not interested.")
         if sp.voice == nil then      -- FORK CHANGE: and they say so (lib\drug_voice.luau)
             local okv, v = pcall(require, "drug_voice")
@@ -2380,7 +2717,8 @@ local function sample_give()
         buffer.writei32(f, 0x34, 2)
         vise.log(TAG .. "sample: hand-over " .. tostring(select(2, pcall(N, "TASK::_TASK_HANDOVER", "h,buf->b", ped, f))))
     end
-    local c = r <= join and line_add(pick, px, py, pz) or nil
+    local girl = select(2, pcall(N, "PED::IS_PED_MALE", "h->b", ped)) == false
+    local c = r <= join and line_add(pick, px, py, pz, nil, { model = m ~= "0000000000unknown" and not string.find(m, "%X") and m or nil, girl = girl }) or nil
     if c ~= nil then
         if CONFIG.RISK then pcall(CONFIG.RISK.joined, c.who) end       -- set 237 (risk): from a sample
         c.open = true       -- set 237 (snitch): you met in the open
@@ -2599,6 +2937,7 @@ local function q_stand(o, d2, alive)
     if near and tick >= o.q_next then
         LOOKS.fit(o, true)      -- FORK CHANGE: before he is made
         o.fit = true            -- (he stands there as he is from now on)
+        LOOKS.keep(o)
         o.q, o.q_next = true, tick + 300
         vise.log(string.format("drug_dealer: CUST Q %d %.2f %.2f %.2f %.1f %s", o.slot, o.x, o.y, o.z + 1.0,
             math.deg(math.atan2(o.x - px, py - o.y)) % 360, o.model))
@@ -2615,6 +2954,7 @@ local function queue_step()
             pcall(vise.events.emit, "drug_job_model", job_o.who .. "|" .. job_o.model)
         else
             job_o.fit = true                -- (asked once)
+            LOOKS.keep(job_o)
         end
     end
     if rob_hold > 0 and (down(0x8C) or down(0x89) or tick > rob_hold) then
@@ -2624,10 +2964,13 @@ local function queue_step()
     local best, best_d = nil, math.huge
     for i = #queue, 1, -1 do
         local o = queue[i]
-        if gm > o.due + CONFIG.wait_minutes and tick < quiet.till then
+        if o.more == nil and have_pos then      -- FORK CHANGE: a long drive gets more time (a game minute is 2 seconds)
+            o.more = LOOKS.re and LOOKS.re.extra(math.sqrt(far2(o))) / 2 or 0
+        end
+        if gm > o.due + CONFIG.wait_minutes + (o.more or 0) and tick < quiet.till then
             o.due = gm      -- set 190: the time went by while you were away: they wait from now
             q_save()
-        elseif gm > o.due + CONFIG.wait_minutes then
+        elseif gm > o.due + CONFIG.wait_minutes + (o.more or 0) then
             q_drop(o, true)
             line_loy(o.c, -1)
             say(o.who .. " got tired of waiting.")
@@ -2754,7 +3097,7 @@ local function run_offers()
             end
             offer.left -= 1
             if offer.left <= 0 then
-                if not (post.sd and post.sd.let(offer.who, #queue, false)) then     -- set 237
+                if not (post.sd and post.sd.let(offer.who, #queue, false)) and not LOOKS.far(offer.c) and not offer.turf then     -- set 237 (FORK CHANGE: nothing lost while you are away, or for a meet beside gang turf)
                 line_loy(offer.c, -1)       -- a text left unanswered
                 end
                 offer = nil
@@ -2812,6 +3155,21 @@ local function admin_step()
     elseif a == "add" then      -- set 72: someone new on your line
         local c = line_add(math.random(#DRUGS), px, py, pz)
         say(c and ("Admin: " .. c.who .. " has your number now. " .. #line .. " on your line.") or "Admin: your line is full.")
+    elseif a == "t|turf" then     -- FORK CHANGE: the next text asks for a meet beside a gang's block
+        TURF.test = true
+        say(#TURF.blocks > 0 and "Test: the next text asks to meet beside gang turf, if the customer lives near a block. Pick \"customer text now\" to get one."
+            or "Test: no gang holds a block right now (or the turf part is not loaded).")
+    elseif a == "t|car" then      -- FORK CHANGE: the test page
+        if post.on then
+            post.car_t, post.next = tick + 180 * TPS, tick
+            post.test, post.test_at = post.car_t, tick + 5 * TPS
+            if post.cars then
+                post.cars.tally(true)
+            end
+            say("Test: the next customer comes by car, from out of sight to where you stand. Stay put, on foot.")
+        else
+            say("Test: post up by a road first, then pick this again.")
+        end
     elseif a == "none" then
         admin.next = nil
         say("Admin: the next order is an ordinary one again.")
