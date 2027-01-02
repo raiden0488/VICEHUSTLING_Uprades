@@ -69,7 +69,7 @@ Known in `hidden-setups`:
 
 | Branch | Seen | Still to see |
 |---|---|---|
-| `feature/street-customers` | Walk-ups and their lines; a driver pulled over and stopped | A sale at the window, a robbery and looting him back, X to sell in the car |
+| `feature/street-customers` with `feature/car-customers` (in `main` since 2027-01-02) | Walk-ups and their lines. A customer in a car the mod made out of view: he drove up in 20 s, the front windows were open, the sale and the lean-in at the window worked, he drove on (seen by the player, and in the log) | A robbery by a walk-up and looting him back. For the cars: what happens when no car can be made or it will not drive (simulator only) |
 | `feature/area-looks` | Log: customers were picked from the area's people, and bought | That they look right |
 | `feature/handshake` | The handshake | The fist bump |
 | `feature/sample-refusals` | Spoken refusals | No offer for story characters |

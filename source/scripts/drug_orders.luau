@@ -1606,7 +1606,11 @@ function post.real()
         if post.car_t == nil then
             post.car_t = math.random(100) <= post.cars.CONFIG.share and tick + post.cars.CONFIG.look * TPS or 0
         end
+        if post.cars.making and post.cars.making() and post.car_t > 0 then      -- his car is being made: that is waited for
+            post.car_t = math.max(post.car_t, tick + 2 * TPS)
+        end
         if tick < post.car_t then
+            post.cars.look(st, me, px, py, pz, tick, 10)
             e = post.cars.pick(st, st.people(), me, px, py, pz, tick)
             if e == nil then
                 post.next = tick + 8
