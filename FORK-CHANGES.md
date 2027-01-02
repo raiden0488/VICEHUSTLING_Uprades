@@ -28,8 +28,11 @@ The changes were written with the help of Claude (AI).
 - **Customers say something as they reach you**, in the game's own voices. (`lib/drug_hail.luau`)
 - **A fist bump and a second handshake** sometimes replace the first one, when you and the customer
   are a man and a woman of about the same height.
-- **Drivers pull over too.** While you are posted up beside a road, a passing driver may stop, wind
-  the windows down and buy through the window. (`lib/drug_driveup.luau`)
+- **Customers come by car too.** While you are posted up, a car may drive up to you: the mod makes a car and
+  a driver out of your sight, as the traffic of that area has them, and he drives to the curb by you, or to where
+  you stand when there is no road. The front windows go down, you step to the window and sell through it, and he
+  drives on. Where no car can be made, a car of the traffic is sent over, or a passing one pulls over.
+  (`lib/drug_driveup.luau`; `share` at its top is how many of 100 customers come by car, `on = false` none)
 - **Now and then a walk-up customer robs you.** Stand still and he takes what he came for and some
   cash, put a gun on him and he may back down, or fight. Put him down within 3 minutes and loot him
   to get it back. Strangers, night and poor areas make it likelier; the most is 15 in 100. (`lib/drug_stickup.luau`)
@@ -126,6 +129,7 @@ Each change also has a branch of its own. What a branch has to pass, and how far
 - The box on the left
 - Looting rival dealers for drugs
 - Gang street deals in alleys, out of sight (from the log)
+- A customer who drives up in a car the mod made, and the sale at his window
 - The robbers' and customers' lines as subtitles, for playing without the voice pack
 - Set-ups by a hidden crew: the robbery, fighting back, looting your things back, and honest customers who stall,
   bring a friend or move the meet
