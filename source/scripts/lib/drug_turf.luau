@@ -92,7 +92,33 @@ local CONFIG = {
 			{ "Mami's Grocery", -1700, -2040, 3, 200, 3 },
 			{ "Juicy Joes", -1980, -2240, 3, 200, 1 },
 			{ "Gator Plaza", -1860, -2440, 3, 200, 1 },
+			-- FORK ADDITION: Kolt & Associates at home, in Port Gellhorn. Placed on the game's own
+			-- scenario points for Kolt's people (read from the game's files): where they stand about
+			-- outside their hideouts. No hideout lies in a block. A seventh number: the most men the
+			-- mod adds there (the game's own Kolts are about as well). New blocks go at the END of
+			-- this list: the saved map is kept by position (see `older` below).
+			{ "Gellhorn North Lots", -6455, 4215, 10.5, 200, 7, 14 },
+			{ "Gellhorn Top End", -6300, 4500, 14, 200, 7, 14 },
+			{ "Gellhorn South Yards", -6400, 3400, 4.5, 200, 7, 14 },
+			-- FORK ADDITION: the same for the other gangs whose people the game's files place outside
+			-- the city blocks above: M7 in Hamlet, Final Chapter in Ambrosia, the Kingfishers at Big
+			-- Pine. (Guardia and PTT stand where their city blocks already are; for San 4 San and La
+			-- Polilla Negra the files name nobody we know, so they get none.)
+			{ "Hamlet West", -2900, -3350, 6, 200, 8, 14 },
+			{ "Hamlet East", -2640, -3240, 7, 200, 8, 14 },
+			{ "Ambrosia West", -3225, 4075, 26, 200, 4, 14 },
+			{ "Ambrosia North", -2750, 4375, 22.5, 200, 4, 14 },
+			{ "Big Pine Camp", -5110, -1830, 5, 200, 1, 14 },
 		},
+		-- FORK ADDITION: the game's own people of a gang, by the game's faction of theirs
+		-- (ENTITY::_GET_ENTITY_FACTION), for the gangs it is known of: put one down on a block of
+		-- that gang and it counts like one of the mod's men there (their anger, your heat, your pull,
+		-- and towards a shootout when a fight is on). Only Kolt & Associates (7) is certain so far.
+		factions = { [7] = 0x15EC0179, [4] = 0x3A6B47CB }, -- 4: seen in game on people of model f409f72cee49ede6
+		own_every = 3,           -- seconds between two looks for them, while you are on such a block
+		-- FORK ADDITION: maps this one grew out of, as count|first|last. A save made with one of
+		-- them keeps whose each block is; the blocks added since start as their gang's.
+		older = { "22|La Perle Strip|Gator Plaza", "25|La Perle Strip|Gellhorn South Yards" },
 		-- Set 177b3 ("i want men spread out"): a gang's men are scattered one by one all over its
 		-- territory (`groups` spots, one man each, from near the middle out to `spread` of its
 		-- radius), each walking about his spot. crew: all of them (places 1-crew), and wave 1 of a war.
@@ -869,11 +895,16 @@ do
 		-- set 191: s its side, r half of it, home the gang whose block it is at the start, c your pull,
 		-- e metres you are outside it, today what it paid your crews today
 		T.list[i] = { name = p[1], x = p[2], y = p[3], z = p[4], s = p[5], r = p[5] / 2, gang = p[6], home = p[6], c = 0, d = 1e9,
-			e = 1e9, i = i, today = 0 }
+			e = 1e9, i = i, today = 0, crew = p[7] }
 	end
 	local sig = #C.places .. "|" .. C.places[1][1] .. "|" .. C.places[#C.places][1]
 	local okv, ver = pcall(api.load, "terr_v")
 	local fresh = not (okv and ver == sig)
+	if fresh and okv and table.find(C.older or {}, ver) then      -- FORK ADDITION: blocks were added at the end: the saved map stays
+		fresh = false
+		pcall(api.save, "terr_v", sig)
+		api.log(TAG .. "the turf map grew (" .. tostring(ver) .. " -> " .. sig .. "): your saved blocks are kept")
+	end
 	if fresh then       -- set 177b: a new turf map: whose each is starts over
 		pcall(api.save, "terr", "")
 		pcall(api.save, "terr_spot", "")
@@ -985,8 +1016,21 @@ function t_pull(t, n)
 	end
 end
 -- The square on the map: 1 yours, 2 a gang's, 3 fought over (drug_ui.luau: "q|id|x|y|z|kind|side").
+-- FORK ADDITION: the squares can be switched off ("drug_turf_show" "0"/"1", from the Gang spots page of VISE's
+-- menu). Only the drawing goes: turf works as before, and a block being fought over is still shown.
+local SQUARES = true
+pcall(vise.events.on, "drug_turf_show", function(text)
+	local show = text ~= "0"
+	if show ~= SQUARES then
+		SQUARES = show
+		api.log(TAG .. "turf squares on the map: " .. (show and "shown" or "hidden"))
+	end
+end)
 local function t_ring(t)
 	local kind = (W and W.t == t) and 3 or t.gang == 0 and 1 or 2
+	if not SQUARES and kind ~= 3 then      -- (drug_ui.luau drops a square it has not heard of for a while)
+		return
+	end
 	pcall(vise.events.emit, "drug_map", table.concat({ "q", CONFIG.turf.ring_id + t.i, t.x, t.y, t.z, kind, t.s }, "|"))
 end
 local function t_rings()
@@ -1174,6 +1218,7 @@ local function t_gang_crew(t)
 	local C = CONFIG.turf
 	local big = down(VK_BIG)
 	local n = big and C.crew or C.crew_old
+	n = t.crew and math.min(n, t.crew) or n      -- FORK ADDITION: a block with its own, smaller crew
 	local groups = t_groups(n)
 	local models = rv_gang(t).models
 	local seed = math.floor(math.abs(t.hx) * 7 + math.abs(t.hy) * 13)
@@ -2818,11 +2863,107 @@ local function main_step()
 end
 
 -- Once a tick, from drug_dropoff.luau; and when it unloads: the markers go (the game would keep them).
+-- FORK ADDITION: the game's own gang people on a gang's block (CONFIG.turf.factions). A few are looked at each tick.
+local OWN = { list = nil, pos = 0, at = 0, seen = {}, n = 0, t = nil, me = nil }
+local function own_look(h)
+	local t = OWN.t
+	if OWN.seen[h] or h == OWN.me or not api.valid(h) then
+		return
+	end
+	local ok, dead = pcall(N, "ENTITY::IS_ENTITY_DEAD", "h,b->b", h, false)
+	if not ok or dead ~= true then
+		return
+	end
+	if OWN.n > 3000 then
+		OWN.seen, OWN.n = {}, 0
+	end
+	OWN.seen[h], OWN.n = true, OWN.n + 1      -- a body is looked at once
+	local okf, fac = pcall(N, "ENTITY::_GET_ENTITY_FACTION", "h->u32", h)
+	if not okf or type(fac) ~= "number" or bit32.band(fac, 0xFFFFFFFF) ~= CONFIG.turf.factions[t.gang] then
+		return
+	end
+	local okm, mine = pcall(N, "ENTITY::IS_ENTITY_A_MISSION_ENTITY", "h->b", h)      -- the mod's own men are counted by the plugin
+	local okk, killer = pcall(N, "PED::GET_PED_SOURCE_OF_DEATH", "h->h", h)
+	local okc, x, y = pcall(N, "ENTITY::GET_ENTITY_COORDS", "h,b->v3", h, true)
+	if (okm and mine == true) or not okk or killer ~= OWN.me or not okc or type(x) ~= "number" or type(y) ~= "number"
+		or math.abs(x - t.x) > t.s / 2 + CONFIG.turf.out or math.abs(y - t.y) > t.s / 2 + CONFIG.turf.out then
+		return
+	end
+	gs_kill(t.gang, 1)
+	pcall(vise.events.emit, "drug_heat", "add|" .. CONFIG.gang.kill_heat .. "|a gang's men put down")
+	if t.gang ~= 0 then
+		t_pull(t, CONFIG.turf.control.kill)
+	end
+	if F and F.t == t then
+		F.kills += 1
+	end
+	api.log(TAG .. "one of the game's own " .. gname(t.gang) .. " put down on " .. t.name .. ": counted like one of the block's men")
+end
+local function own_step()
+	local fs = CONFIG.turf.factions
+	if fs == nil then
+		return
+	end
+	if OWN.list then
+		for _ = 1, 15 do
+			OWN.pos += 1
+			local h = OWN.list[OWN.pos]
+			if h == nil then
+				OWN.list = nil
+				return
+			end
+			own_look(h)
+		end
+	elseif tick >= OWN.at then
+		OWN.at = tick + math.floor(CONFIG.turf.own_every * TPS)
+		OWN.t = nil
+		for _, t in T.list do
+			if t.gang ~= 0 and fs[t.gang] and not t.void and math.abs(RV.x - t.x) <= t.s / 2 + 30 and math.abs(RV.y - t.y) <= t.s / 2 + 30 then
+				OWN.t = t
+			end
+		end
+		if OWN.t == nil then
+			return
+		end
+		local okp, me = pcall(N, "PLAYER::PLAYER_PED_ID", "->h")
+		local okn, n = pcall(N, "VISE::_POOL_SNAPSHOT", "i32->i32", 0)
+		if not okp or not okn or type(n) ~= "number" then
+			return
+		end
+		OWN.me, OWN.list, OWN.pos = me, {}, 0
+		for i = 0, math.min(n, 600) - 1 do
+			local okh, h = pcall(N, "VISE::_POOL_SNAPSHOT_AT", "i32,i32->h", 0, i)
+			if okh and type(h) == "string" and #h == 16 and not OWN.seen[h] then
+				table.insert(OWN.list, h)
+			end
+		end
+	end
+end
+-- FORK ADDITION: where the gangs' blocks are, for scripts that pick a place (a phone meet): every few seconds
+-- "drug_turf_blocks" "x|y|side|leave|gang;..." of the blocks that are a gang's (leave 1: you sell there with their leave; gang: its name).
+local function blocks_tell()
+	local rows = {}
+	for _, t in T.list do
+		if t.gang ~= 0 and not t.void then
+			table.insert(rows, string.format("%d|%d|%d|%d|%s", t.x, t.y, t.s, g_leave(t.gang) and 1 or 0, (string.gsub(gname(t.gang), "[|;]", " "))))
+		end
+	end
+	pcall(vise.events.emit, "drug_turf_blocks", table.concat(rows, ";"))
+end
+
 local function step()
 	if not CONFIG.enabled then
 		return
 	end
 	tick += 1
+	if tick % (5 * TPS) == 31 then
+		pcall(blocks_tell)
+	end
+	local oko, oerr = pcall(own_step)
+	if not oko and not OWN.failed then
+		OWN.failed, CONFIG.turf.factions = true, nil
+		api.log(TAG .. "the game's own gang people are not counted: " .. string.sub(tostring(oerr), 1, 120))
+	end
 	if tick == 120 then
 		api.log(ASK .. "CUST Z")       -- a gang's crew left standing by an earlier load
 		api.log(ASK .. "CUST F")       -- and a dealer
