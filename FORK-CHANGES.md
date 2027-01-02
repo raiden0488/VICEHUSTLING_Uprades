@@ -62,8 +62,8 @@ The changes were written with the help of Claude (AI).
 - **Who calls the police after refusing a sample depends on the place.** Rich areas call more, rough
   ones less, and people keep quiet where one of the game's gangs is strong. (`lib/drug_area.luau`)
 - Street deals near you use the gang that runs that area.
-- **Gang turf outside Vice City.** The turf map has blocks in Port Gellhorn (three, held by Kolt & Associates) and
-  seven more in Hamlet, Ambrosia, Big Pine and further north, each with its own men standing about in groups. The
+- **Gang turf outside Vice City.** The turf map has eight new blocks: three in Port Gellhorn, two in Hamlet, two
+  in Ambrosia and one at Big Pine, each with its own men standing about in groups. The
   game's own gang people on such a block count like the block's men when you put them down. A save keeps its
   turf when the map grows. Phone meets stay off a gang's block unless you sell there with that gang's leave.
   (`lib/drug_turf.luau`)
@@ -165,7 +165,7 @@ Each change also has a branch of its own. What a branch has to pass, and how far
 - The message when you run out
 - The crooked cop past his introduction
 - Catching the customer who set you up (simulator only)
-- The gang blocks outside Port Gellhorn, the game's own gang people counting on a block, a save kept when the
+- The other seven new gang blocks, the game's own gang people counting on a block, a save kept when the
   map grows (simulator only)
 - How often strangers save your number, and the anger of a gang whose men are offered samples
 
