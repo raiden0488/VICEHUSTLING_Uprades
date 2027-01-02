@@ -21,6 +21,16 @@ The changes were written with the help of Claude (AI).
 - **Customers who text or call look like the people of the area** you meet them in. The people around
   you are remembered by area as you play. This needs The Contractor installed too, for its list of
   story characters to leave out; without it the original looks are used. (`lib/drug_locals.luau`)
+- **Customers are the same people every time, and live where you met them.** Each name keeps one look,
+  the one of the person you sold or gave a sample to. They text you wherever you are, but the meet is in their
+  own area ("Meet me in Port Gellhorn."), at a different place each time, never right beside you, and a long
+  drive gets more time. Someone you sell to while posted up may save your number: more often in an area where
+  you have nobody yet, and with a drug that person or that area likes. (`lib/drug_regulars.luau`; `on = false`
+  at its top brings back the old way)
+- One sample button: it hands over what that person likes, else what the area goes for, else what you have most
+  of. Offering samples to a gang's own men makes that gang angrier.
+- Now and then a text asks to meet right beside a gang's ground, named in the text. About a third of those are a
+  set-up. This needs gang blocks on the map, which are not in the fork yet, so it does not happen here so far.
 - **People who refuse a sample say so out loud**, in the game's own voices. (`lib/drug_voice.luau`)
 - Officers are never offered a sample, and the offer shows from 2.5 m instead of 10 m.
 - With The Contractor installed too, the story's characters are not offered samples (its list of them is used, and is not included here).
@@ -130,6 +140,7 @@ Each change also has a branch of its own. What a branch has to pass, and how far
 - Looting rival dealers for drugs
 - Gang street deals in alleys, out of sight (from the log)
 - A customer who drives up in a car the mod made, and the sale at his window
+- Customers who keep one look and one home area, with meets at different places there
 - The robbers' and customers' lines as subtitles, for playing without the voice pack
 - Set-ups by a hidden crew: the robbery, fighting back, looting your things back, and honest customers who stall,
   bring a friend or move the meet
@@ -148,6 +159,7 @@ Each change also has a branch of its own. What a branch has to pass, and how far
 - The message when you run out
 - The crooked cop past his introduction
 - Catching the customer who set you up (simulator only)
+- How often strangers save your number, and the anger of a gang whose men are offered samples
 
 The changes were played inside a personal setup that also has other mods, with other buttons; this
 cleaned-up copy keeps sylvester's buttons and has not itself been run in the game.

@@ -539,6 +539,19 @@ local function start_job(text, walk)
 	end
 	job = { who = who, model = model, name = name, qty = tonumber(qty), price = tonumber(price), x = x, y = y, z = z,
 		left = (walk and CONFIG.walk_seconds or CONFIG.delivery_seconds) * TPS, cop = undercover(who, walk), told = false }
+	job.all = CONFIG.delivery_seconds
+	if not walk then      -- FORK CHANGE: customers live where you met them: a long drive gets more time
+		local ok, m = pcall(require, "drug_regulars")
+		local okm, me = pcall(N, "PLAYER::PLAYER_PED_ID", "->h")      -- (px, py are only kept while an order is on)
+		local okc, mx, my = pcall(N, "ENTITY::GET_ENTITY_COORDS", "h,b,b->v3", okm and me or "", true, false)
+		local more = ok and type(m) == "table" and okm and okc and type(mx) == "number" and type(my) == "number"
+			and math.floor(m.extra(math.sqrt((x - mx) ^ 2 + (y - my) ^ 2))) or 0
+		if more > 0 then
+			job.left += more * TPS
+			job.all += more
+			vise.log(TAG .. "a long way: " .. more .. " s more for it")
+		end
+	end
 	if type(walk) == "string" then      -- FORK CHANGE: he is there already, and nobody else than he looks
 		local him = STREET and STREET.unhex(walk)
 		job.cop, job.told = false, true
@@ -1725,7 +1738,7 @@ local function tell_time()
 	if job.walk ~= nil then         -- set 200: how far he is, not his spot
 		dx, dy = (job.walk.hx or px) - px, (job.walk.hy or py) - py
 	end
-	pcall(vise.events.emit, "drug_state", "T|" .. job.left // TPS .. "|" .. CONFIG.delivery_seconds .. "|"
+	pcall(vise.events.emit, "drug_state", "T|" .. job.left // TPS .. "|" .. (job.all or CONFIG.delivery_seconds) .. "|"
 		.. math.floor(math.sqrt(dx * dx + dy * dy)) .. "|" .. math.floor(math.atan2(dx, dy) / (math.pi / 4) + 0.5) % 8 + 1)
 end
 

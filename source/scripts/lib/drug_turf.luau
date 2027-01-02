@@ -227,6 +227,9 @@ local CONFIG = {
 		-- without a sale on their blocks before a warning is forgotten. sell_anger: sales by your
 		-- corner crews on their block, without their leave, that make them one point angrier.
 		tax = 15, warn_days = 2, sell_anger = 40, short_anger = 4,
+		-- FORK CHANGE: offering a sample to one of their men makes them angrier, taken or not: the first of
+		-- a game day this much, each one after it that much (whole numbers). Not while they let you be (truce, tax, supplier).
+		sample_anger = { 1, 2 },
 		-- The hold-up: they take drugs percent of each drug you carry and cash percent of your cash
 		-- (max_cash at most) once a gun has been on you for still seconds; run metres from where it
 		-- began and they shoot; wait seconds and they have not reached you: it is off.
@@ -1788,7 +1791,49 @@ pcall(vise.events.on, "drug_sold_cash", function(text)
 		table.insert(RV.sold, price)
 	end
 end)
+pcall(vise.events.on, "drug_gang_sample", function(text)      -- FORK CHANGE: drug_orders.luau: "model|x|y" of a gang member
+	RV.smp = RV.smp or {}
+	if #RV.smp < 20 then
+		table.insert(RV.smp, tostring(text))
+	end
+end)
+local function sample_step()
+	local G = CONFIG.gang
+	while RV.smp and #RV.smp > 0 do
+		local model, x, y = string.match(table.remove(RV.smp, 1), "^(%x+)|(-?[%d.]+)|(-?[%d.]+)$")
+		local g = nil
+		for i, c in CONFIG.rival.gangs do
+			g = g or table.find(c.models, model) and i or nil
+		end
+		if g == nil and x then      -- one of their people by another model: whoever runs the place
+			local ok, A = pcall(require, "drug_area")
+			local ok2, i = pcall(function()
+				return A.gang_number(tonumber(x), tonumber(y), CONFIG.rival.gangs)
+			end)
+			g = ok and ok2 and type(i) == "number" and i or nil
+		end
+		local s = g and GS[g] or nil
+		if s and g_leave(g) then
+			api.log(TAG .. "a sample to the " .. gname(g) .. ": they let you be, no anger")
+		elseif s then
+			RV.smp_n = RV.smp_day == RV.day and RV.smp_n or {}
+			RV.smp_day = RV.day
+			local n, was = (RV.smp_n[g] or 0) + 1, s.a
+			RV.smp_n[g] = n
+			s.a = math.min(G.max_anger, s.a + G.sample_anger[n == 1 and 1 or 2])
+			s.h = 1
+			gs_save()
+			api.log(string.format("%sa sample to the %s, number %d today: anger %d, was %d (they hit back from %d)", TAG, gname(g), n, s.a, was, G.angry))
+			if was < G.angry and s.a >= G.angry then
+				tf_text({ gang = g }, "You keep pushing your stuff on our people. Now it's a problem. Watch your back.")
+			elseif n == 1 then
+				tf_text({ gang = g }, "Handing out samples to our people? We sell here. Don't do it again.")
+			end
+		end
+	end
+end
 local function sales_step()
+	sample_step()
 	local C, G = CONFIG.turf, CONFIG.gang
 	while #RV.sold > 0 do
 		local price = table.remove(RV.sold, 1)
